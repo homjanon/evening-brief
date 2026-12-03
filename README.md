@@ -51,7 +51,20 @@ LLM 后端按环境变量优先级自动选择：`SILICONFLOW_API_KEY` → `SENS
 
 - **触发**：无 GitHub schedule。由 Cloudflare Worker `qdii-dispatch` 每天 20:00（北京）调 `workflow_dispatch`。
 - **Pages**：main 分支 `/docs`，CNAME `evening.hellohopo.dpdns.org`。
-- **Secrets**（设一个即可）：`SILICONFLOW_API_KEY` / `SENSENOVA_API_KEY` / `AGNES_API_KEY`。
+
+### LLM 三档降级链（移植 xhs-heat `scripts/llm_chain.py`，polo 2026-11-26 定稿）
+
+| 顺序 | 模型 | 要点 |
+|---|---|---|
+| 1 | Agnes `agnes-3.0-flash` | 主力，免费不限量；必须关内部思考（`chat_template_kwargs.enable_thinking=false`），否则思考内容挤空可见输出 |
+| 2 | Gemini `gemini-3.5-flash-lite` | 第二档，额度独立 |
+| 3 | SenseNova `sensenova-6.8-flash-lite` | 末位兜底；必须 `thinking:{type:disabled}`，否则思维链写进 content 并吃光 max_tokens |
+
+**纪律**：429 / 超时 / 5xx → 换下一档；401/403/404/410 → 永久跳过该档；全部失败 → 页面降级为数据骨架，**不中断发布**（workflow 会给 warning）。
+
+**Secrets**（设一个即可）：`AGNES_API_KEY` / `GEMINI_API_KEY` / `SENSENOVA_API_KEY`。
+
+本地没有环境变量时，回退读 `~/.workbuddy/models.json`（开发用）。
 
 ## 目录
 
