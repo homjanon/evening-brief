@@ -442,10 +442,26 @@ def build_packet(f):
     ap("")
 
     # 外盘与商品
+    # ⚠️ 关键口径（polo 2026-12-03 定）：盘中只有期货在动。
+    #   标普500期货 / 纳指100期货 / 富时A50期指 = 实时 → 只能靠这三个预测明天 A 股；
+    #   其余美股标的都是「上一个交易日收盘」，属于隔夜旧闻，不得用于预测明日。
+    FUTURES = {"标普500期货", "纳指100期货"}
     if f.get("us_quotes"):
-        ap("【美股与期货】")
-        for q in f["us_quotes"]:
+        fut = [q for q in f["us_quotes"] if q["name"] in FUTURES]
+        old_us = [q for q in f["us_quotes"] if q["name"] not in FUTURES]
+        a50 = next((i for i in (f.get("a_shares") or [])
+                    if "A50" in (i.get("name") or "")), None)
+        ap("【实时期货｜唯一可用于预测明天 A 股的数据】")
+        for q in fut:
             ap(f"  {q['name']} {num(q['price'])} {q['chg']:+.2f}%")
+        if a50:
+            ap(f"  富时A50期指 {num(a50['price'])} {a50['chg']:+.2f}%")
+        if not fut and not a50:
+            ap("  （期货数据暂不可得）")
+        if old_us:
+            ap("【美股上一交易日收盘｜隔夜旧闻，禁止用来推断明天 A 股】")
+            for q in old_us:
+                ap(f"  {q['name']} {num(q['price'])} {q['chg']:+.2f}%")
         ap("")
     if f.get("commodities"):
         ap("【商品汇率】" + " / ".join(
@@ -573,25 +589,44 @@ def build_packet(f):
     # 热度雷达
     xh = f.get("xhs") or {}
     if xh:
-        ap(f"【资产热度雷达｜{xh.get('_date')}】来源为财联社消息面 + 全市场人气，"
-           f"口径标注 {xh.get('status')}（参考车道，非买卖建议）")
-        # 按资产归并：同一资产可能同时有偏多/偏空两条，必须让模型看到矛盾
-        by_asset = {}
-        for e in (xh.get("asset_events") or []):
-            by_asset.setdefault(e.get("asset") or "?", []).append(e)
-        for asset, evs in by_asset.items():
-            tones = [e.get("tone") or "中性" for e in evs]
-            uniq = []
-            for e in evs:
-                t = (e.get("title_llm") or e.get("title") or "").strip()
-                if t and t not in uniq:
-                    uniq.append(t)
-            flag = "⚠️多空并存" if (any("多" in x for x in tones) and any("空" in x for x in tones)) else tones[0]
-            ap(f"  {asset}｜{flag}｜{'；'.join(uniq[:2])}")
-        bks = [b for b in (xh.get("breakouts") or [])[:3]]
+        today = f.get("today")
+        news = (xh.get("reference") or {}).get("news") or {}
+        ap(f"【资产热度雷达｜当日资讯原文｜数据日 {xh.get('_date')}】")
+        ap("  口径：「财联社·加红」只表示该条被标为重要，不代表利好或利空；"
+           "多空判断必须来自新闻正文内容，不得由「加红」推断。")
+        used = 0
+        for a in (news.get("by_asset") or []):
+            if used >= 6:
+                break
+            samples = []
+            for sm in (a.get("samples") or []):
+                t = (sm.get("time") or "")
+                if not t.startswith((today or "")[5:]):
+                    continue
+                if sm.get("kind") == "report":
+                    continue
+                title = (sm.get("title") or "").strip()
+                text = (sm.get("text") or "").strip()
+                if not title and not text:
+                    continue
+                samples.append("[" + t + " " + (sm.get("src") or "") + "] "
+                               + title + "｜" + clip(text, 100))
+                if len(samples) >= 3:
+                    break
+            if not samples:
+                continue
+            used += 1
+            inst = ("，机构 " + "、".join((a.get("insts") or [])[:2])) if a.get("insts") else ""
+            ap("  ▸ " + str(a.get("name")) + "（当日 " + str(a.get("count")) + " 条"
+               + inst + "）")
+            for line in samples:
+                ap("      " + line)
+        if used == 0:
+            ap("  （今日无当日资讯）")
+        bks = [b for b in (xh.get("breakouts") or []) if (b.get("date") or "") == today][:3]
         if bks:
-            ap("  出圈热词：" + " / ".join(
-                f"{b.get('word')}（榜第{b.get('rank')}）" for b in bks))
+            ap("  当日出圈热词：" + " / ".join(
+                str(b.get("word")) + "（榜第" + str(b.get("rank")) + "）" for b in bks))
         ap("")
 
     return "\n".join(L)
@@ -621,6 +656,13 @@ def build_prompt(f, packet, violations=None):
 【硬性规则 —— 违反即作废】
 1. **只能逐字使用数据包里出现过的数字**。包里的数字带千分位（如 3,656.07）就照抄，不要换算单位（不要写「1.63 万亿」，要写「16,282.7 亿元」），不要自己加总、不要推算、不要用「约」「接近」。
 2. 包里没有的数字一律不写。宁可句子短，也不许补一个看起来合理的数。
+2b. **【美股口径 · 最重要的一条】** 判断「明天 A 股」时，**只能引用数据包里「实时期货」那一块的三项**：
+    标普500期货、纳指100期货、富时A50期指。这三项是盘中实时变动的。
+    ⚠️ 数据包里「美股上一交易日收盘」那一块（标普500、纳斯达克100、道琼斯、半导体ETF 等）
+    全部是**上一个交易日的旧数据**，属于隔夜信息，**严禁用来推断明天的 A 股走势**。
+    ❌ 错误示例：「美股半导体ETF -2.55%，明天 A 股科技端少一层外部支撑」
+       —— 那是昨天美股的涨跌，跟今晚到明天的外盘走向无关，不能作为预测依据。
+    ✅ 正确示例：「纳指100期货 +0.02% 走平、富时A50期指 -0.14%，外盘没给方向」
 3. 不要写「综上所述」「值得注意的是」这类废话，不要客套，不要免责声明。
 4. 中文简体。**涨跌表述二选一，绝不叠加**：写「涨 1.25%」就不要再带 +，写「+1.25%」就不要再写「涨」。
    ❌ 错误示例：「跌-0.80%」「涨+0.35%」「收报3,664.02点跌-0.10%」——这是把方向词和符号写了两遍。
@@ -635,7 +677,9 @@ def build_prompt(f, packet, violations=None):
   第1句：A股今天什么状态 —— 关键指数涨跌 + 一句结构特征（大小盘分化/成长价值切换/红利抗跌），说清是权重拖累还是普跌。
   第2句：**只讲钱和广度** —— 涨跌家数、涨跌停家数（有成交额就带上并判断放量还是缩量），说明赚钱效应落在哪里。
   ⚠️ 第2句**不得重复第1句已经下过的结论**（第1句说了「涨多跌少 / 普跌 / 分化」，第2句就只报数字和量能，不要再讲一遍结构）。
-  第3句：今晚看什么 —— 挑 1~2 个最有信号意义的外盘数字（美股期货/商品/VIX）+ 方向，说清它对明天 A 股意味着什么。
+  第3句：今晚看什么 —— **只用三个实时期货**（标普500期货 / 纳指100期货 / 富时A50期指）的涨跌 + 方向，
+  说清它对明天 A 股意味着什么。**禁止引用美股上一交易日的任何标的**（含半导体ETF、道琼斯等）来推明天。
+  商品（原油/黄金/美元）和 VIX 可以点，但同样只作氛围参考，不要拿隔夜美股指数说事。
 - sentiment：专门写「情绪面判断」。**必须把四个信号全部点到，一个都不能省**，按下面顺序写，共 100~150 字：
   ① **冰点**（A股极端恐慌）：是否触发、几维满足，未触发就明写"非冰点"；
   ② **850 天线**：哪个指数跌破/站上、偏离多少、连续多少日；
@@ -644,11 +688,14 @@ def build_prompt(f, packet, violations=None):
   最后用半句下判断：四个信号合起来说明市场处于什么状态（结构性弱势 / 全面恐慌 / 量能修复中…）。
   ⚠️ 用户反馈过「看不到护盘」——原因就是把它省了。**禁止因为"不值得说"就略过任何一项。**
   ⚠️ 如果几项互相打架，直接指出（例如「指数跌但上涨家数占多数」「XXFI 仍红但护盘无形态」）。
-- buzz：**资产热度雷达**。把「哪些资产在被讨论、多空倾向如何」讲清，60~90 字。要求：
-  ① 点名具体资产（创业板/半导体/机器人/新能源车…），不要泛泛说"多个板块"；
-  ② 有偏多也有偏空时，**必须点出分歧**（例如"创业板同一日既见利好加红、又见偏空提示"）；
-  ③ 出现出圈热词（能上热搜的话题级词）要点一句，说明它在说什么事；
-  ④ 这是**参考车道**（财联社消息面 + 全市场人气），不是买卖建议，措辞保持中性，不要下结论。
+- buzz：**资产热度雷达**。素材是**当日资讯原文**（附标题与正文摘要），把它们**提炼**成 60~90 字。要求：
+  ① 点名具体资产，并说清**今天关于它实际发生了什么**（例如"DRAM 连涨 10 个月刷新最高价"），不要只说"热度高/被关注"；
+  ② **严禁把「财联社·加红」当成利好**——加红只代表这条被标为重要。判断多空必须看新闻正文讲的是什么，
+     正文里没有方向就不要给方向，宁可不写；
+  ③ 同一资产当日出现相反信号时点出分歧；
+  ④ 只能使用**当日**资讯，跨日的旧闻不要写；
+  ⑤ 出圈热词若与市场无关（娱乐/社会类）就不要硬塞进来；
+  ⑥ 这是参考车道，不是买卖建议，措辞中性，不下结论。
 - ai：**汇总成一段话，100 字以内**，归纳 AI 雷达今天 top5 的共同方向。禁止逐条罗列标题、禁止用分号堆砌五件事。
 - xueqiu：一句话 —— 谁在说什么、关注什么。
 - douban：一句话 —— 楼主今天**讨论了什么话题、持什么态度**。⚠️ 不要写他买卖了什么、仓位多少，那是操作不是观点。
@@ -678,6 +725,34 @@ def _norm_nums(text):
         else:
             out.add(str(int(s)))
     return out
+
+
+# ── 口径守卫：禁止用隔夜美股标的预测明天 A 股 ──
+STALE_US = ["半导体ETF", "半导体", "纳斯达克综合", "道琼斯", "标普500 ", "纳斯达克100 ",
+            "SCHD", "红利指数ETF"]
+FORWARD_WORDS = ["明天", "明日", "明早", "次日", "今晚开盘", "对A股", "对 A 股"]
+
+
+def verify_market_scope(narr):
+    """lede 第3句（及 watch）里，若同时出现「隔夜美股标的」与「预测明天」的措辞 → 违规。
+    只查前瞻性语句，不禁止在描述昨日行情时提到这些标的。"""
+    bad = []
+    texts = []
+    lede = narr.get("lede") or []
+    if isinstance(lede, list) and len(lede) >= 3:
+        texts.append(("lede 第3句", lede[2]))
+    for k in ("watch",):
+        if narr.get(k):
+            texts.append((k, narr[k]))
+    for key, s in texts:
+        s = s or ""
+        has_forward = any(w in s for w in FORWARD_WORDS)
+        if not has_forward:
+            continue
+        hit = [n for n in STALE_US if n in s]
+        if hit:
+            bad.append((key, "、".join(hit[:3]), s[:56]))
+    return bad
 
 
 def verify_numbers(narr, packet):
