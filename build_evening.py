@@ -651,7 +651,7 @@ def build_prompt(f, packet, violations=None):
                + "\n".join(f"- 你写了数字 {n}，但数据包里没有这个数字（出现在：{s}）" for n, s in violations[:6])
                + "\n请重新写，数字必须逐字来自数据包。\n")
 
-    return f"""你是 polo 的私人投研助手。下面是今天各站点抓取到的**真实数据包**，请据此写一份 20:00 晚间速览的叙述部分。
+    return f"""你是 polo 的私人投研助手。下面是今天各站点抓取到的**真实数据包**，请据此写一份 20:30 晚间速览的叙述部分。
 
 【硬性规则 —— 违反即作废】
 1. **只能逐字使用数据包里出现过的数字**。包里的数字带千分位（如 3,656.07）就照抄，不要换算单位（不要写「1.63 万亿」，要写「16,282.7 亿元」），不要自己加总、不要推算、不要用「约」「接近」。
@@ -1553,7 +1553,7 @@ def render(f, narr, today, gen_at, theme="light"):
 
     # ── 页头 ──
     out.append(f'<header><div class="brand"><h1>晚报 · 今日要点速览</h1>'
-               f'<span class="tagline">20:00 收盘复盘</span></div>'
+               f'<span class="tagline">收盘复盘</span></div>'
                f'<div class="meta"><span>{today} {weekday}</span><span class="sep">·</span>'
                f'<span>生成于 <b>{gen_at}</b></span><span class="sep">·</span>'
                f'<span><b>{len(f["dates"])}</b> 个数据源</span></div></header>')
