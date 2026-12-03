@@ -1,8 +1,11 @@
 name: 晚报生成
 
-# 单通道（2026-12-03 起）：由 Cloudflare Worker qdii-dispatch 每天 20:00（北京时间）
-# 调 workflow_dispatch 触发。GitHub 侧刻意不配 schedule —— 实测延迟可达数小时，
+# 单通道（2026-12-03 起）：由 Cloudflare Worker qdii-dispatch 工作日 20:30（北京时间）
+# 调 workflow_dispatch 触发（周末不发）。GitHub 侧刻意不配 schedule —— 实测延迟可达数小时，
 # 且双通道并存时会重复跑（concurrency 只排队不合并）。
+#
+# 20:30 这个时点：xhs-heat 20:10、douban 20:00 刚跑完，market-live 抓到的是 20:15 那轮，
+# xiaoxu-fear(16:20)/cmb(16:30) 当日数据已就绪。
 #
 # 手动补跑：Actions 页面点 Run workflow，可指定 date / no_llm。
 
