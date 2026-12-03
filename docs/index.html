@@ -1,0 +1,170 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>晚报 · 今日要点速览 2026-12-03</title><style>
+:root{
+  --color-background:#f7f8fa;
+  --color-surface:#ffffff;
+  --color-surface-2:#f3f5f8;
+  --color-foreground:#111418;
+  --color-muted-fg:#59616e;
+  --color-faint:#8b929e;
+  --color-border:#e5e9ef;
+  --color-divider:#eef1f5;
+  --color-primary:#1e40af;
+  --color-primary-soft:#eef3ff;
+  --color-up:#c23a34;
+  --color-down:#0e7a56;
+  --color-warn:#9a5900;
+  --color-warn-soft:#fdf6e8;
+  --color-shadow:0 1px 2px rgba(16,20,24,.04),0 4px 16px rgba(16,20,24,.04);
+  --r-sm:8px;--r-md:12px;--r-lg:16px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --color-background:#0b0f15;
+    --color-surface:#141a22;
+    --color-surface-2:#1a212b;
+    --color-foreground:#e9edf3;
+    --color-muted-fg:#9aa4b3;
+    --color-faint:#6b7684;
+    --color-border:#232b37;
+    --color-divider:#1e2631;
+    --color-primary:#8fb0ff;
+    --color-primary-soft:#17243d;
+    --color-up:#e8746e;
+    --color-down:#3bbd91;
+    --color-warn:#e0a458;
+    --color-warn-soft:#2a2014;
+    --color-shadow:none;
+  }
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",
+    "Microsoft YaHei",system-ui,sans-serif;
+  background:var(--color-background);color:var(--color-foreground);
+  font-size:15px;line-height:1.7;padding-bottom:32px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:660px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+/* ── 页头 ── */
+header{padding:28px 0 20px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.brand .tagline{font-size:12px;color:var(--color-faint)}
+.meta{margin-top:8px;font-size:12px;color:var(--color-muted-fg);
+  display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.meta .sep{color:var(--color-border)}
+.meta b{font-weight:500;color:var(--color-foreground)}
+
+/* ── 区块 ── */
+section{background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--r-lg);padding:20px 18px;margin-bottom:12px;
+  box-shadow:var(--color-shadow)}
+.sec-h{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.sec-h .idx{font-size:11px;font-weight:600;color:var(--color-primary);
+  background:var(--color-primary-soft);border-radius:6px;padding:2px 7px;
+  letter-spacing:.02em;line-height:1.5}
+.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.005em}
+.sec-h .link{margin-left:auto}
+
+/* ── 跳转链接（触控 44px 高度，视觉轻量）── */
+a.jump{display:inline-flex;align-items:center;gap:3px;min-height:44px;
+  padding:0 2px;margin:-12px 0;font-size:11.5px;color:var(--color-faint);
+  text-decoration:none;transition:color .18s ease}
+a.jump:hover,a.jump:focus-visible{color:var(--color-primary)}
+a.jump:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;
+  border-radius:4px}
+a.jump svg{flex:none}
+
+/* ── 三句话 ── */
+.lede p{font-size:16px;line-height:1.85;letter-spacing:-.003em}
+.lede p+p{margin-top:12px}
+.lede p:first-child{font-weight:500}
+.lede .hl{font-weight:600;color:var(--color-foreground)}
+
+/* ── 指标网格 ── */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));
+  gap:8px;margin-top:18px;padding-top:18px;border-top:1px solid var(--color-divider)}
+.metric{background:var(--color-surface-2);border-radius:var(--r-md);
+  padding:10px 12px;display:flex;align-items:center;gap:10px;min-height:56px}
+.metric .ic{color:var(--color-faint);flex:none}
+.metric .body{min-width:0}
+.metric .k{font-size:11px;color:var(--color-muted-fg);line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .v{font-size:13.5px;font-weight:600;line-height:1.45;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric.warn{background:var(--color-warn-soft)}
+.metric.warn .ic{color:var(--color-warn)}
+.metric.warn .v{color:var(--color-warn)}
+
+/* ── 持仓提醒 ── */
+.alert{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--color-divider)}
+.alert:last-child{border-bottom:none;padding-bottom:0}
+.alert:first-child{padding-top:0}
+.alert .ic{color:var(--color-warn);flex:none;margin-top:2px}
+.alert .txt{flex:1;min-width:0}
+.alert .name{font-size:14px;font-weight:600;line-height:1.5}
+.alert .name span{font-weight:400;font-size:11.5px;color:var(--color-faint);
+  margin-left:5px;font-variant-numeric:tabular-nums}
+.alert .desc{font-size:12.5px;color:var(--color-muted-fg);line-height:1.65;margin-top:2px}
+.quiet{display:flex;align-items:center;gap:8px;font-size:13.5px;
+  color:var(--color-muted-fg);padding:2px 0}
+.quiet .ic{color:var(--color-down);flex:none}
+
+/* ── 信息流卡片 ── */
+.feed{padding:16px 0;border-bottom:1px solid var(--color-divider)}
+.feed:first-of-type{padding-top:0}
+.feed:last-of-type{border-bottom:none;padding-bottom:0}
+.feed-h{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.feed-h .ic{color:var(--color-primary);flex:none}
+.feed-h h3{font-size:12.5px;font-weight:600;letter-spacing:.01em;
+  color:var(--color-muted-fg)}
+.feed-h .link{margin-left:auto;display:inline-flex}
+.feed p{font-size:14.5px;line-height:1.78}
+.feed p.muted{color:var(--color-muted-fg);font-size:13.5px}
+
+.ai-item{padding:10px 0;border-top:1px dashed var(--color-divider)}
+.ai-item:first-of-type{border-top:none;padding-top:2px}
+.ai-item .t{font-size:14px;font-weight:500;line-height:1.6;display:block;
+  letter-spacing:-.002em}
+.ai-item .t .lane{font-size:10px;font-weight:600;color:var(--color-primary);
+  background:var(--color-primary-soft);border-radius:4px;padding:1px 5px;
+  margin-right:6px;vertical-align:1.5px;letter-spacing:.03em}
+.ai-item .s{font-size:12.5px;color:var(--color-muted-fg);line-height:1.7;
+  margin-top:3px;display:block}
+
+/* ── 源站直达 ── */
+.srclist{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));
+  gap:8px}
+a.src{display:flex;align-items:center;gap:8px;min-height:44px;
+  padding:9px 12px;border-radius:var(--r-md);
+  background:var(--color-surface-2);text-decoration:none;
+  color:var(--color-foreground);font-size:13px;font-weight:500;
+  transition:background .18s ease,color .18s ease;border:1px solid transparent}
+a.src:hover,a.src:focus-visible{background:var(--color-primary-soft);
+  color:var(--color-primary);border-color:var(--color-border)}
+a.src:focus-visible{outline:2px solid var(--color-primary);outline-offset:1px}
+a.src svg{flex:none;color:var(--color-faint)}
+a.src:hover svg,a.src:focus-visible svg{color:var(--color-primary)}
+a.src .go{margin-left:auto;color:var(--color-faint)}
+
+/* ── 页脚 ── */
+footer{padding:8px 4px 0;font-size:11.5px;line-height:1.85;
+  color:var(--color-faint)}
+footer b{font-weight:500;color:var(--color-muted-fg)}
+footer .row{display:flex;flex-wrap:wrap;gap:4px 10px}
+footer .stale{color:var(--color-warn)}
+footer .ok{color:var(--color-down)}
+footer .bad{color:var(--color-warn)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:768px){
+  .wrap{padding:0 24px}
+  header{padding:40px 0 24px}
+  h1{font-size:23px}
+  section{padding:24px 22px}
+  .lede p{font-size:16.5px}
+}
+</style></head><body><div class="wrap"><header><div class="brand"><h1>晚报 · 今日要点速览</h1><span class="tagline">20:00 收盘复盘</span></div><div class="meta"><span>2026-12-03 周四</span><span class="sep">·</span><span>生成于 <b>16:22</b></span><span class="sep">·</span><span><b>7</b> 个数据源</span></div></header><section><div class="sec-h"><span class="idx">01</span><h2>今日三句话</h2></div><div class="lede"><p>上证指数 -0.10%、沪深300 -0.40%、创业板指 -0.80%、科创50 -1.04%，跌幅沿成长端放大，红利低波ETF 仅 -0.24%，指数走弱由成长与权重共同拖累。</p><p>涨跌家数 3368/1690、平 160，涨停 91 对跌停 16，共 5218 家，赚钱效应落在多数个股而非指数权重。</p><p>纳指100期货 +0.35%、半导体ETF -2.55%，外盘科技端未修复，明天创业板与科创的成长链仍缺外部确认。</p></div><div class="metrics"><div class="metric warn"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12l3.6-3.6"/><path d="M12 3.5v1.6M20.5 12h-1.6M12 20.5v-1.6M3.5 12h1.6"/></svg><div class="body"><div class="k">小旭 XXFI</div><div class="v">33.0 REDUCE</div></div></div><div class="metric"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5v19M2.5 12h19M5.2 5.2l13.6 13.6M18.8 5.2L5.2 18.8"/></svg><div class="body"><div class="k">冰点</div><div class="v">非冰点</div></div></div><div class="metric"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s7.5-3.7 7.5-9.4V5.6L12 2.9 4.5 5.6v6.5c0 5.7 7.5 9.4 7.5 9.4z"/></svg><div class="body"><div class="k">国家队护盘</div><div class="v">未发现护盘</div></div></div><div class="metric warn"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 17l-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg><div class="body"><div class="k">850 天线</div><div class="v">局部进入</div></div></div><div class="metric"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12h4l3-8 5 16 3-8h4"/></svg><div class="body"><div class="k">VIX</div><div class="v">18.38</div></div></div><div class="metric warn"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3.2"/><path d="M4 6v5c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2V6"/><path d="M4 11v5c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2v-5"/></svg><div class="body"><div class="k">成交 12-02</div><div class="v">18,182.8 亿</div></div></div></div></section><section><div class="sec-h"><span class="idx">02</span><h2>持仓提醒</h2><span class="link"><a class="jump" href="https://cmb-tracker.hellohopo.dpdns.org" target="_blank" rel="noopener" title="cmb-tracker">cmb-tracker<svg class="ic " width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></a></span></div><div class="alert"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.5v4.2M12 17.2h.01"/><path d="M10.3 3.9L2.2 17.6a2 2 0 001.7 3h16.2a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><div class="txt"><div class="name">Invesco纳指100ETF<span>QQQM · 回落 12.8 点</span></div><div class="desc">已回落≥10点，当前亏损中，暂不减仓锁利</div></div></div><div class="alert"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.5v4.2M12 17.2h.01"/><path d="M10.3 3.9L2.2 17.6a2 2 0 001.7 3h16.2a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><div class="txt"><div class="name">景顺长城纳指科技<span>017091 · 回落 19.0 点</span></div><div class="desc">已回落≥15点，当前亏损中，可考虑分批接回</div></div></div><div class="alert"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.5v4.2M12 17.2h.01"/><path d="M10.3 3.9L2.2 17.6a2 2 0 001.7 3h16.2a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><div class="txt"><div class="name">长盛环球行业A<span>080006 · 回落 14.0 点</span></div><div class="desc">已回落≥10点，当前亏损中，暂不减仓锁利</div></div></div></section><section><div class="sec-h"><span class="idx">03</span><h2>今日信息流</h2></div><div class="feed"><div class="feed-h"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12l3.6-3.6"/><path d="M12 3.5v1.6M20.5 12h-1.6M12 20.5v-1.6M3.5 12h1.6"/></svg><h3>情绪面 · 冰点 / 护盘 / 850线</h3><span class="link"><a class="jump" href="https://xiaoxu-fear.hellohopo.dpdns.org" target="_blank" rel="noopener" title="xiaoxu-fear">xiaoxu-fear<svg class="ic " width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></a></span></div><p>850 线坐标里中证1000收盘跌破 -3.32%、连续线下 14 日，沪深300却在线上 +1.25%、创业板指盘中跌破 +0.87%，抄底区只在局部成立；护盘最大放量 1.13 倍、需 2.5 倍，无形态。</p></div><div class="feed"><div class="feed-h"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1 5.1 1.9-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><h3>AI 雷达 top5</h3><span class="link"><a class="jump" href="https://ai-radar.hellohopo.dpdns.org" target="_blank" rel="noopener" title="ai-radar">ai-radar<svg class="ic " width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></a></span></div><p class="muted">AI 雷达 top 集中在 Agent 落地与开源：手机本地 Agent、网页智能体、具身运行时，模型权重与训练数据一并放开。</p><div class="ai-item"><span class="t"><span class="lane">cn</span>刚刚，Claude 又解决了一个世纪数学难题，发现希尔伯特空间不变子空间问题反例</span><span class="s">Anthropic 的 Claude 独立证明了希尔伯特空间不变子空间问题为否，给出反例并附 3640 行 Lean 4 形式化代码。该证明灵感源于 OpenAI 先前的研究成果。</span></div><div class="ai-item"><span class="t"><span class="lane">apps</span>[开源] NearSide：或许首个纯手机本地闭环的 Personal Agent（iOS / Android）</span><span class="s">Nova Personal Agent v1.1.0 发布，主打纯手机本地闭环，利用 iSH/PRoot 运行 Linux 及端侧模型，支持离线语音与文件操作，数据不出手机…</span></div><div class="ai-item"><span class="t"><span class="lane">cn</span>Motubrain 2.0 全家桶开源：模型、真机数据外，生数科技连训练经验都公开了</span><span class="s">生数科技开源 Motubrain 2.0，含 20B 模型权重、288 小时真机数据、60 项质检算子及失败实验经验。采用 CC BY-NC-SA 4.0 协议…</span></div><div class="ai-item"><span class="t"><span class="lane">official</span>MolmoWeb 2 发布：强化学习驱动的开源视觉网页智能体</span><span class="s">新发布的 MolmoWeb 2 支持长时网页浏览任务，提供 4B 至 27B 三种模型权重及训练数据。结合强化学习与安全训练，显著提升陌生网站导航与操作准确性。</span></div><div class="ai-item"><span class="t"><span class="lane">cn</span>75.7%！清华系具身大脑公司拿下 LADDER-Lite 最高公开成绩</span><span class="s">千诀科技 PoliAct 在 LADDER-Lite 长程任务榜单获 75.7% 成功率，为最高公开成绩。采用 Agentic 具身架构（System 0/1/2）…</span></div></div><div class="feed"><div class="feed-h"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20.2c0-3.4 2.8-5.6 6.2-5.6s6.2 2.2 6.2 5.6"/><path d="M16.2 5a3.4 3.4 0 010 6.6M17.6 14.9c2.1.5 3.6 2.2 3.6 4.5"/></svg><h3>雪球大V</h3><span class="link"><a class="jump" href="https://cmb-tracker.hellohopo.dpdns.org" target="_blank" rel="noopener" title="cmb-tracker">cmb-tracker<svg class="ic " width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></a></span></div><p>紫金陈谈长线中登股与回撤加仓、调仓消费与港口标的；ice_招行谷子地在争论某大V被证监局点名后的辩解与双标。</p></div><div class="feed"><div class="feed-h"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12c0 4.1-3.8 7.4-8.5 7.4-1 0-2-.15-2.9-.42L4.5 20.5l1.3-3.7C4.4 15.4 3.5 13.8 3.5 12c0-4.1 3.8-7.4 8.5-7.4s8.5 3.3 8.5 7.4z"/></svg><h3>豆瓣楼主</h3><span class="link"><a class="jump" href="https://douban-tracker.hellohopo.dpdns.org" target="_blank" rel="noopener" title="douban-tracker">douban-tracker<svg class="ic " width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></a></span></div><p>楼主围绕两市融资余额较上日增加 151.64 亿元谈冰点条件，认为要等融资盘再砸一次才具备瓦解条件，对科技超涨只作观望。</p></div></section><section><div class="sec-h"><span class="idx">04</span><h2>源站直达</h2><span class="link"><a class="jump" href="https://hellohopo.dpdns.org" target="_blank" rel="noopener" title="主页">主页<svg class="ic " width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></a></span></div><div class="srclist"><a class="src" href="https://market-live.hellohopo.dpdns.org" target="_blank" rel="noopener" title="market-live"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4 4 0 006 .5l2.5-2.5a4 4 0 00-5.7-5.7L11.5 7"/><path d="M14 10.5a4 4 0 00-6-.5L5.5 12.5a4 4 0 005.7 5.7L12.5 17"/></svg><span>实时行情</span><span class="go"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></span></a><a class="src" href="https://xiaoxu-fear.hellohopo.dpdns.org" target="_blank" rel="noopener" title="xiaoxu-fear"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4 4 0 006 .5l2.5-2.5a4 4 0 00-5.7-5.7L11.5 7"/><path d="M14 10.5a4 4 0 00-6-.5L5.5 12.5a4 4 0 005.7 5.7L12.5 17"/></svg><span>小旭恐惧</span><span class="go"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></span></a><a class="src" href="https://cmb-tracker.hellohopo.dpdns.org" target="_blank" rel="noopener" title="cmb-tracker"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4 4 0 006 .5l2.5-2.5a4 4 0 00-5.7-5.7L11.5 7"/><path d="M14 10.5a4 4 0 00-6-.5L5.5 12.5a4 4 0 005.7 5.7L12.5 17"/></svg><span>银行追踪</span><span class="go"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></span></a><a class="src" href="https://ai-radar.hellohopo.dpdns.org" target="_blank" rel="noopener" title="ai-radar"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4 4 0 006 .5l2.5-2.5a4 4 0 00-5.7-5.7L11.5 7"/><path d="M14 10.5a4 4 0 00-6-.5L5.5 12.5a4 4 0 005.7 5.7L12.5 17"/></svg><span>AI 雷达</span><span class="go"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></span></a><a class="src" href="https://douban-tracker.hellohopo.dpdns.org" target="_blank" rel="noopener" title="douban-tracker"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4 4 0 006 .5l2.5-2.5a4 4 0 00-5.7-5.7L11.5 7"/><path d="M14 10.5a4 4 0 00-6-.5L5.5 12.5a4 4 0 005.7 5.7L12.5 17"/></svg><span>豆瓣追踪</span><span class="go"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></span></a><a class="src" href="https://xhs-heat.hellohopo.dpdns.org" target="_blank" rel="noopener" title="xhs-heat"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4 4 0 006 .5l2.5-2.5a4 4 0 00-5.7-5.7L11.5 7"/><path d="M14 10.5a4 4 0 00-6-.5L5.5 12.5a4 4 0 005.7 5.7L12.5 17"/></svg><span>资产热度</span><span class="go"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/></svg></span></a></div></section><footer><div class="row"><span>market-live 2026-12-03</span><span>xiaoxu-fear 2026-12-02 <span class="stale">非今日</span></span><span>cmb-tracker 2026-12-02 <span class="stale">非今日</span></span><span>cmb-holdings 2026-12-02 <span class="stale">非今日</span></span><span>xueqiu 2026-12-03</span><span>douban 2026-12-03</span><span>ai-radar 2026-12-03</span></div><div class="row">market-live 降级：无</div><div class="ok"><svg class="ic " width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6.5L9.5 17 4 11.5"/></svg> 数字自检通过：叙述中每个数字都能在数据源中找到</div><div style="margin-top:6px">数字由程序直填，判断由模型基于同一份事实包生成。要看清单一维度的原始列表，点上面的源站直达。</div></footer></div></body></html>

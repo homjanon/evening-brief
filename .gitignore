@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+evening.html
+facts.json
+packet.txt
+narr.json
+seg_*.png
+shot_mobile.png
+shot_desktop.png
+uiux.zip
+_uiux/
+*.bak-*
+sn.txt

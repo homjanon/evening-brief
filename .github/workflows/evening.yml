@@ -1,0 +1,97 @@
+name: 晚报生成
+
+# 单通道（2026-12-03 起）：由 Cloudflare Worker qdii-dispatch 每天 20:00（北京时间）
+# 调 workflow_dispatch 触发。GitHub 侧刻意不配 schedule —— 实测延迟可达数小时，
+# 且双通道并存时会重复跑（concurrency 只排队不合并）。
+#
+# 手动补跑：Actions 页面点 Run workflow，可指定 date / no_llm。
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "报告日期 YYYY-MM-DD（留空 = 今天）"
+        required: false
+        default: ""
+      no_llm:
+        description: "跳过 LLM（只出数据骨架，用于排查抓取）"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: evening-brief
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 离线自测（不通过就不生成）
+        run: python selftest.py
+
+      - name: 生成晚报
+        id: gen
+        env:
+          SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
+          SENSENOVA_API_KEY:   ${{ secrets.SENSENOVA_API_KEY }}
+          AGNES_API_KEY:       ${{ secrets.AGNES_API_KEY }}
+          GEMINI_API_KEY:      ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.date }}" ]; then ARGS="$ARGS --date ${{ inputs.date }}"; fi
+          if [ "${{ inputs.no_llm }}" = "true" ]; then ARGS="$ARGS --no-llm"; fi
+          echo "运行参数：$ARGS"
+          python build_evening.py $ARGS
+
+      # LLM 失败不阻断发布（数据骨架仍有价值），但必须显式告警，
+      # 避免「页面能打开 = 一切正常」的错觉。
+      - name: 叙述结果检查
+        if: always()
+        run: |
+          if [ ! -f narr.json ]; then
+            echo "::warning::本次没有生成 AI 叙述，页面只剩指标卡与源站入口（详见「生成晚报」步骤日志）"
+            {
+              echo "## ⚠️ 本次无 AI 叙述"
+              echo ""
+              echo "数据抓取与指标卡正常，但模型未返回可用内容。原因见「生成晚报」步骤日志。"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## 今日三句话" >> "$GITHUB_STEP_SUMMARY"
+            python -c "import json;n=json.load(open('narr.json',encoding='utf-8'));[print(f'{i}. {s}') for i,s in enumerate(n.get('lede',[]),1)];print()" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 发布到 docs/
+        if: success()
+        run: |
+          mkdir -p docs
+          cp evening.html docs/index.html
+          touch docs/.nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          if git diff --staged --quiet; then
+            echo "内容无变化，跳过提交"
+          else
+            git commit -m "晚报 $(TZ=Asia/Shanghai date +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: 页面自检
+        if: success()
+        run: python check_page.py docs/index.html
