@@ -1,0 +1,37 @@
+{
+  "id": "evening",
+  "name": "晚报 · 今日要点速览",
+  "short_name": "晚报",
+  "description": "每天 20:00 汇总自建站点的当日要点：A股收盘、情绪面、持仓提醒、AI 与观点",
+  "start_url": ".",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "lang": "zh-CN",
+  "background_color": "#0b0e14",
+  "theme_color": "#1e3a8a",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

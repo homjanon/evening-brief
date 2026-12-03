@@ -487,7 +487,8 @@ def build_packet(f):
                f"｜阈值 {d.get('threshold')}｜{'通过' if d.get('pass') else '未过'}")
     gd = f.get("guard") or {}
     if gd:
-        ap(f"【国家队护盘｜数据日 {gd.get('_data_date')}】{gd.get('verdict_text')}"
+        ap(f"【国家队护盘（判定规则：三段任一 占比≥50% 且金额≥20亿 且放量≥2.5倍）"
+           f"｜数据日 {gd.get('_data_date')}】结论：{gd.get('verdict_text')}"
            f"（{gd.get('verdict_sub')}）")
         top = sorted((gd.get("rows") or []), key=lambda r: -(r.get("all_yi") or 0))[:3]
         for r in top:
@@ -586,7 +587,7 @@ def build_packet(f):
 # ────────────────────────── LLM ──────────────────────────
 NARRATIVE_SCHEMA = """{
   "lede": ["第一句", "第二句", "第三句"],
-  "sentiment": "一句话",
+  "sentiment": "100~150 字，四个信号逐个点到",
   "ai": "一句话",
   "xueqiu": "一句话",
   "douban": "一句话",
@@ -613,7 +614,7 @@ def build_prompt(f, packet, violations=None):
 6. **sentiment 不得重复 lede 已说过的内容**。
 {fix}
 【要写的内容】
-**字数纪律：三句话合计 200 字以内（这是全篇最重要的一段，写足，但不要超）；sentiment ≤100 字；其余各句 ≤60 字。**
+**字数纪律：三句话合计 200 字以内（这是全篇最重要的一段，写足，但不要超）；sentiment 100~150 字（四信号逐个点到）；其余各句 ≤60 字。**
 判断标准不是「字数少」，而是「每一句都在往前走」——不重复、不铺垫、不复述表格。
 
 - lede：三句话，各有分工，不许互相重复。
@@ -621,9 +622,14 @@ def build_prompt(f, packet, violations=None):
   第2句：**只讲钱和广度** —— 涨跌家数、涨跌停家数（有成交额就带上并判断放量还是缩量），说明赚钱效应落在哪里。
   ⚠️ 第2句**不得重复第1句已经下过的结论**（第1句说了「涨多跌少 / 普跌 / 分化」，第2句就只报数字和量能，不要再讲一遍结构）。
   第3句：今晚看什么 —— 挑 1~2 个最有信号意义的外盘数字（美股期货/商品/VIX）+ 方向，说清它对明天 A 股意味着什么。
-- sentiment：专门写「情绪面判断」。按这个优先级挑**最值得关心的一个**来说，不要面面俱到：
-  ① 850 天线位置（哪个指数、偏离多少、连续多少日）→ ② 冰点是否触发（几维满足）→ ③ 护盘有无形态（放量倍数够不够）→ ④ XXFI 档位。
-  如果几项信号互相打架，直接指出打架在哪（例如「指数跌但上涨家数占多数」「XXFI 仍红但护盘无形态」）。这一句是全篇最有价值的一句话，要像人一样下判断。
+- sentiment：专门写「情绪面判断」。**必须把四个信号全部点到，一个都不能省**，按下面顺序写，共 100~150 字：
+  ① **冰点**（A股极端恐慌）：是否触发、几维满足，未触发就明写"非冰点"；
+  ② **850 天线**：哪个指数跌破/站上、偏离多少、连续多少日；
+  ③ **护盘**（国家队）：有无形态，**必须点明"护盘"二字**并带上关键数字（最大放量倍数 vs 阈值 2.5 倍）；
+  ④ **成交/底部区域**：成交额多少亿、冰点 D4 放量倍数，据此说明离底部区域有多远。
+  最后用半句下判断：四个信号合起来说明市场处于什么状态（结构性弱势 / 全面恐慌 / 量能修复中…）。
+  ⚠️ 用户反馈过「看不到护盘」——原因就是把它省了。**禁止因为"不值得说"就略过任何一项。**
+  ⚠️ 如果几项互相打架，直接指出（例如「指数跌但上涨家数占多数」「XXFI 仍红但护盘无形态」）。
 - ai：一句话归纳 AI 雷达今天 top 的**共性方向**，不要罗列标题。
 - xueqiu：一句话 —— 谁在说什么、关注什么。
 - douban：一句话 —— 楼主今天**讨论了什么话题、持什么态度**。⚠️ 不要写他买卖了什么、仓位多少，那是操作不是观点。
@@ -837,7 +843,7 @@ def parse_json_block(txt):
 #   · 正文对比度 ≥4.5:1；触控目标 ≥44px；8dp 间距节奏（4/8/12/16/24/32）
 #   · 图标一律内联 SVG（Lucide 路径），不用 emoji 作结构图标
 #   · hover/focus 过渡 150–250ms，prefers-reduced-motion 下关闭
-CSS = """
+CSS_LIGHT = """
 :root{
   --color-background:#f7f8fa;
   --color-surface:#ffffff;
@@ -856,24 +862,43 @@ CSS = """
   --color-shadow:0 1px 2px rgba(16,20,24,.04),0 4px 16px rgba(16,20,24,.04);
   --r-sm:8px;--r-md:12px;--r-lg:16px;
 }
+/* 深色模式 = 实心卡片方案（polo 2026-12-03 定）：
+   卡片不透明、无磨砂反光、无投影；强调靠左侧细竖条 + 数字变色，
+   让 90% 是文字的页面不被视觉装饰干扰。 */
 @media(prefers-color-scheme:dark){
   :root{
-    --color-background:#0b0f15;
-    --color-surface:#141a22;
-    --color-surface-2:#1a212b;
-    --color-foreground:#e9edf3;
-    --color-muted-fg:#9aa4b3;
-    --color-faint:#6b7684;
-    --color-border:#232b37;
-    --color-divider:#1e2631;
-    --color-primary:#8fb0ff;
-    --color-primary-soft:#17243d;
-    --color-up:#e8746e;
-    --color-down:#3bbd91;
-    --color-warn:#e0a458;
-    --color-warn-soft:#2a2014;
+    --color-background:#0b0e14;
+    --color-surface:#141922;
+    --color-surface-2:#1a2029;
+    --color-foreground:#e6edf3;
+    --color-muted-fg:#9aa7b8;
+    --color-faint:#6e7a8a;
+    --color-border:#232a35;
+    --color-divider:#1d242e;
+    --color-primary:#6ea8fe;
+    --color-primary-soft:rgba(110,168,254,.12);
+    --color-up:#f07167;
+    --color-down:#3fb950;
+    --color-warn:#d29922;
+    --color-warn-soft:#1b1915;
     --color-shadow:none;
   }
+  body{background:radial-gradient(1100px 560px at 50% -18%,#131a26 0%,#0b0e14 68%);
+    background-attachment:fixed}
+  section{box-shadow:none}
+  .sec-h .idx{background:none;padding:0;letter-spacing:.1em;opacity:.8}
+  .lede p{color:#dfe7f0}
+  .lede p:first-child{color:#eef4fa}
+  .metric{border-left:2px solid #232b36;border-color:#202730}
+  .metric.warn{border-left-color:var(--color-warn)}
+  .metric .v{color:#eaf1f8}
+  .metric.warn .v{color:#e3b341}
+  .feed p{color:#dbe4ee}
+  .ai-item .t{color:#e8eff7}
+  .alert .name{color:#eaf1f8}
+  a.src{background:var(--color-surface-2);border-color:#202730;color:#dfe7f0}
+  a.src:hover,a.src:focus-visible{background:#1f2732;border-color:#33404f;color:#fff}
+  .meta b,.sec-h h2{color:#e6edf3}
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -946,7 +971,8 @@ a.jump svg{flex:none}
 .alert .txt{flex:1;min-width:0}
 .alert .name{font-size:14px;font-weight:600;line-height:1.5}
 .alert .name span{font-weight:400;font-size:11.5px;color:var(--color-faint);
-  margin-left:5px;font-variant-numeric:tabular-nums}
+  margin-left:5px;font-variant-numeric:tabular-nums;display:inline-block;line-height:1.5}
+.alert .name .u{white-space:nowrap}
 .alert .desc{font-size:12.5px;color:var(--color-muted-fg);line-height:1.65;margin-top:2px}
 .quiet{display:flex;align-items:center;gap:8px;font-size:13.5px;
   color:var(--color-muted-fg);padding:2px 0}
@@ -1008,6 +1034,327 @@ footer .bad{color:var(--color-warn)}
 }
 """
 
+# ── 玻璃拟态主题（nextlevelbuilder/ui-ux-pro-max-skill 的 --design-system 输出）──
+# 它的建议：Glassmorphism / bg #0F172A / primary #1E40AF / accent #059669 / IBM Plex Sans
+#   effects: backdrop blur 10-20px + 1px 半透明边框 + 光反射 + Z 轴层次
+#   avoid: 纯白背景
+# 深色底上原色太暗，主色与强调色按可读性提亮（4.5:1 对比度仍需满足）
+CSS_GLASS = """
+:root{
+  --color-background:#0f172a;
+  --color-surface:rgba(22,30,48,.56);
+  --color-surface-2:rgba(255,255,255,.045);
+  --color-foreground:#ffffff;
+  --color-muted-fg:#c3cddb;
+  --color-faint:#8e9cb0;
+  --color-border:rgba(255,255,255,.12);
+  --color-divider:rgba(255,255,255,.07);
+  --color-primary:#7dabff;
+  --color-primary-soft:rgba(30,64,175,.28);
+  --color-up:#f87171;
+  --color-down:#34d399;
+  --color-warn:#fbbf24;
+  --color-warn-soft:rgba(180,83,9,.2);
+  --color-shadow:0 10px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.07);
+  --r-sm:8px;--r-md:12px;--r-lg:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"PingFang SC",
+    "Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  background:
+    radial-gradient(1100px 820px at 4% -12%,rgba(37,99,235,.58),transparent 60%),
+    radial-gradient(900px 720px at 106% 4%,rgba(16,185,129,.32),transparent 56%),
+    radial-gradient(820px 760px at -18% 58%,rgba(99,102,241,.3),transparent 58%),
+    radial-gradient(900px 800px at 112% 96%,rgba(45,212,191,.24),transparent 56%),
+    radial-gradient(700px 600px at 50% 46%,rgba(59,130,246,.14),transparent 60%),
+    #080d17;
+  background-attachment:fixed;
+  color:var(--color-foreground);font-size:15px;line-height:1.7;
+  padding-bottom:32px;-webkit-font-smoothing:antialiased;
+  min-height:100dvh;
+}
+.wrap{max-width:660px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+header{padding:30px 0 22px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-size:21px;font-weight:600;letter-spacing:-.015em}
+.brand .tagline{font-size:12px;color:var(--color-faint)}
+.meta{margin-top:8px;font-size:12px;color:var(--color-muted-fg);
+  display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.meta .sep{color:var(--color-border)}
+.meta b{font-weight:500;color:#fff}
+
+/* 玻璃卡：半透明 + 磨砂 + 顶部反光 */
+section{position:relative;background:var(--color-surface);
+  -webkit-backdrop-filter:blur(26px) saturate(165%);
+  backdrop-filter:blur(26px) saturate(165%);
+  border:1px solid var(--color-border);border-radius:var(--r-lg);
+  padding:20px 18px;margin-bottom:12px;box-shadow:var(--color-shadow);
+  overflow:hidden}
+section::before{content:"";position:absolute;left:0;right:0;top:0;height:52%;
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.012) 34%,transparent 58%);
+  pointer-events:none;border-radius:inherit}
+.sec-h{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.sec-h .idx{font-size:11px;font-weight:600;color:var(--color-primary);
+  background:var(--color-primary-soft);border:1px solid rgba(125,171,255,.22);
+  border-radius:6px;padding:2px 7px;letter-spacing:.02em;line-height:1.5}
+.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.005em}
+.sec-h .link{margin-left:auto}
+
+a.jump{display:inline-flex;align-items:center;gap:3px;min-height:44px;
+  padding:0 2px;margin:-12px 0;font-size:11.5px;color:var(--color-faint);
+  text-decoration:none;transition:color .18s ease}
+a.jump:hover,a.jump:focus-visible{color:var(--color-primary)}
+a.jump:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;
+  border-radius:4px}
+a.jump svg{flex:none}
+
+.lede{position:relative}
+.lede p{font-size:16px;line-height:1.85;letter-spacing:-.003em;color:#f2f6ff}
+.lede p+p{margin-top:12px}
+.lede p:first-child{font-weight:500}
+
+.metrics{position:relative;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(148px,1fr));
+  gap:8px;margin-top:18px;padding-top:18px;
+  border-top:1px solid var(--color-divider)}
+.metric{background:var(--color-surface-2);border:1px solid rgba(255,255,255,.06);
+  border-radius:var(--r-md);padding:10px 12px;display:flex;align-items:center;
+  gap:10px;min-height:56px;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.metric .ic{color:var(--color-faint);flex:none}
+.metric .body{min-width:0}
+.metric .k{font-size:11px;color:var(--color-muted-fg);line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .v{font-size:13.5px;font-weight:600;line-height:1.45;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric.warn{background:var(--color-warn-soft);border-color:rgba(251,191,36,.2)}
+.metric.warn .ic{color:var(--color-warn)}
+.metric.warn .v{color:var(--color-warn)}
+
+.alert{position:relative;display:flex;gap:10px;padding:11px 0;
+  border-bottom:1px solid var(--color-divider)}
+.alert:last-child{border-bottom:none;padding-bottom:0}
+.alert:first-child{padding-top:0}
+.alert .ic{color:var(--color-warn);flex:none;margin-top:2px}
+.alert .txt{flex:1;min-width:0}
+.alert .name{font-size:14px;font-weight:600;line-height:1.5}
+.alert .name span{font-weight:400;font-size:11.5px;color:var(--color-faint);
+  margin-left:5px;font-variant-numeric:tabular-nums}
+.alert .desc{font-size:12.5px;color:var(--color-muted-fg);line-height:1.65;margin-top:2px}
+.quiet{position:relative;display:flex;align-items:center;gap:8px;font-size:13.5px;
+  color:var(--color-muted-fg);padding:2px 0}
+.quiet .ic{color:var(--color-down);flex:none}
+
+.feed{position:relative;padding:16px 0;border-bottom:1px solid var(--color-divider)}
+.feed:first-of-type{padding-top:0}
+.feed:last-of-type{border-bottom:none;padding-bottom:0}
+.feed-h{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.feed-h .ic{color:var(--color-primary);flex:none}
+.feed-h h3{font-size:12.5px;font-weight:600;letter-spacing:.01em;
+  color:var(--color-muted-fg)}
+.feed-h .link{margin-left:auto;display:inline-flex}
+.feed p{font-size:14.5px;line-height:1.78;color:#eef3fb}
+.feed p.muted{color:var(--color-muted-fg);font-size:13.5px}
+
+.ai-item{padding:10px 0;border-top:1px dashed var(--color-divider)}
+.ai-item:first-of-type{border-top:none;padding-top:2px}
+.ai-item .t{font-size:14px;font-weight:500;line-height:1.6;display:block;
+  letter-spacing:-.002em;color:#f4f7fd}
+.ai-item .t .lane{font-size:10px;font-weight:600;color:var(--color-primary);
+  background:var(--color-primary-soft);border-radius:4px;padding:1px 5px;
+  margin-right:6px;vertical-align:1.5px;letter-spacing:.03em}
+.ai-item .s{font-size:12.5px;color:var(--color-muted-fg);line-height:1.7;
+  margin-top:3px;display:block}
+
+.srclist{position:relative;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px}
+a.src{display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 12px;
+  border-radius:var(--r-md);background:var(--color-surface-2);
+  border:1px solid rgba(255,255,255,.07);text-decoration:none;color:#eef3fb;
+  font-size:13px;font-weight:500;transition:background .18s ease,
+  border-color .18s ease,color .18s ease;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+a.src:hover,a.src:focus-visible{background:rgba(125,171,255,.16);
+  border-color:rgba(125,171,255,.4);color:#fff}
+a.src:focus-visible{outline:2px solid var(--color-primary);outline-offset:1px}
+a.src svg{flex:none;color:var(--color-faint)}
+a.src:hover svg,a.src:focus-visible svg{color:var(--color-primary)}
+a.src .go{margin-left:auto;color:var(--color-faint)}
+
+footer{position:relative;padding:10px 4px 0;font-size:11.5px;line-height:1.85;
+  color:var(--color-faint)}
+footer b{font-weight:500;color:var(--color-muted-fg)}
+footer .row{display:flex;flex-wrap:wrap;gap:4px 10px}
+footer .stale{color:var(--color-warn)}
+footer .ok{color:var(--color-down)}
+footer .bad{color:var(--color-warn)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:768px){
+  .wrap{padding:0 24px}
+  header{padding:44px 0 26px}
+  h1{font-size:24px}
+  section{padding:24px 22px}
+  .lede p{font-size:16.5px}
+}
+"""
+# ── 深色实心卡片主题 ──
+# 保留深色在夜间阅读的舒适度，去掉玻璃的磨砂与反光：
+#   · 卡片不透明、无 backdrop-filter、无顶部高光
+#   · 背景只有一层极淡的顶部渐变，不做彩色光斑（避免与文字抢注意力）
+#   · 强调靠「左侧细竖条 + 数字变色」，不用大面积彩色底块
+#   · 仍守 4.5:1 对比度与 44px 触控
+CSS_SOLID = """
+:root{
+  --color-background:#0b0e14;
+  --color-surface:#141922;
+  --color-surface-2:#1a2029;
+  --color-foreground:#e6edf3;
+  --color-muted-fg:#9aa7b8;
+  --color-faint:#6e7a8a;
+  --color-border:#232a35;
+  --color-divider:#1d242e;
+  --color-primary:#6ea8fe;
+  --color-primary-soft:rgba(110,168,254,.12);
+  --color-up:#f07167;
+  --color-down:#3fb950;
+  --color-warn:#d29922;
+  --color-warn-soft:#1d1a16;
+  --color-shadow:none;
+  --r-sm:8px;--r-md:10px;--r-lg:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",
+    "Microsoft YaHei",system-ui,sans-serif;
+  background:radial-gradient(1100px 560px at 50% -18%,#131a26 0%,#0b0e14 68%);
+  background-attachment:fixed;
+  color:var(--color-foreground);font-size:15px;line-height:1.7;
+  padding-bottom:32px;-webkit-font-smoothing:antialiased;min-height:100dvh;
+}
+.wrap{max-width:660px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+header{padding:30px 0 22px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font-size:21px;font-weight:600;letter-spacing:-.015em}
+.brand .tagline{font-size:12px;color:var(--color-faint)}
+.meta{margin-top:8px;font-size:12px;color:var(--color-muted-fg);
+  display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.meta .sep{color:#2c3542}
+.meta b{font-weight:500;color:#e6edf3}
+
+/* 实心卡片：一条极细描边定形，不加投影、不加反光 */
+section{background:var(--color-surface);border:1px solid var(--color-border);
+  border-radius:var(--r-lg);padding:20px 18px;margin-bottom:14px}
+.sec-h{display:flex;align-items:center;gap:9px;margin-bottom:15px}
+.sec-h .idx{font-size:11px;font-weight:600;color:var(--color-primary);
+  opacity:.8;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.005em;color:#e9eff6}
+.sec-h .link{margin-left:auto}
+
+a.jump{display:inline-flex;align-items:center;gap:3px;min-height:44px;
+  padding:0 2px;margin:-12px 0;font-size:11.5px;color:var(--color-faint);
+  text-decoration:none;transition:color .18s ease}
+a.jump:hover,a.jump:focus-visible{color:var(--color-primary)}
+a.jump:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;
+  border-radius:4px}
+a.jump svg{flex:none}
+
+.lede p{font-size:16px;line-height:1.88;letter-spacing:-.003em;color:#dfe7f0}
+.lede p+p{margin-top:13px}
+.lede p:first-child{font-weight:500;color:#eef4fa}
+
+/* 指标区：一条横线隔开，卡片用比容器亮一档的实色 */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));
+  gap:8px;margin-top:20px;padding-top:20px;border-top:1px solid var(--color-divider)}
+.metric{background:var(--color-surface-2);border:1px solid #202730;
+  border-left:2px solid #232b36;border-radius:var(--r-md);
+  padding:10px 12px;display:flex;align-items:center;gap:10px;min-height:56px}
+.metric .ic{color:var(--color-faint);flex:none}
+.metric .body{min-width:0}
+.metric .k{font-size:11px;color:var(--color-muted-fg);line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric .v{font-size:13.5px;font-weight:600;line-height:1.45;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:#eaf1f8}
+.metric.warn{border-left-color:var(--color-warn);background:#1b1915}
+.metric.warn .ic{color:var(--color-warn)}
+.metric.warn .v{color:#e3b341}
+
+.alert{display:flex;gap:10px;padding:12px 0;
+  border-bottom:1px solid var(--color-divider)}
+.alert:last-child{border-bottom:none;padding-bottom:0}
+.alert:first-child{padding-top:0}
+.alert .ic{color:var(--color-warn);flex:none;margin-top:3px}
+.alert .txt{flex:1;min-width:0}
+.alert .name{font-size:14px;font-weight:600;line-height:1.5;color:#eaf1f8}
+.alert .name span{font-weight:400;font-size:11.5px;color:var(--color-faint);
+  margin-left:5px;font-variant-numeric:tabular-nums}
+.alert .desc{font-size:12.5px;color:var(--color-muted-fg);line-height:1.68;margin-top:2px}
+.quiet{display:flex;align-items:center;gap:8px;font-size:13.5px;
+  color:var(--color-muted-fg);padding:2px 0}
+.quiet .ic{color:var(--color-down);flex:none}
+
+.feed{padding:16px 0;border-bottom:1px solid var(--color-divider)}
+.feed:first-of-type{padding-top:0}
+.feed:last-of-type{border-bottom:none;padding-bottom:0}
+.feed-h{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.feed-h .ic{color:var(--color-primary);opacity:.85;flex:none}
+.feed-h h3{font-size:12.5px;font-weight:600;letter-spacing:.01em;
+  color:var(--color-muted-fg)}
+.feed-h .link{margin-left:auto;display:inline-flex}
+.feed p{font-size:14.5px;line-height:1.8;color:#dbe4ee}
+.feed p.muted{color:var(--color-muted-fg);font-size:13.5px}
+
+.ai-item{padding:11px 0;border-top:1px solid var(--color-divider)}
+.ai-item:first-of-type{border-top:none;padding-top:2px}
+.ai-item .t{font-size:14px;font-weight:500;line-height:1.62;display:block;
+  letter-spacing:-.002em;color:#e8eff7}
+.ai-item .t .lane{font-size:10px;font-weight:600;color:var(--color-primary);
+  background:var(--color-primary-soft);border-radius:4px;padding:1px 5px;
+  margin-right:6px;vertical-align:1.5px;letter-spacing:.03em}
+.ai-item .s{font-size:12.5px;color:var(--color-muted-fg);line-height:1.72;
+  margin-top:3px;display:block}
+
+.srclist{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));
+  gap:8px}
+a.src{display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 12px;
+  border-radius:var(--r-md);background:var(--color-surface-2);
+  border:1px solid #202730;text-decoration:none;color:#dfe7f0;
+  font-size:13px;font-weight:500;
+  transition:background .18s ease,border-color .18s ease,color .18s ease}
+a.src:hover,a.src:focus-visible{background:#1f2732;border-color:#33404f;color:#fff}
+a.src:focus-visible{outline:2px solid var(--color-primary);outline-offset:1px}
+a.src svg{flex:none;color:var(--color-faint)}
+a.src:hover svg,a.src:focus-visible svg{color:var(--color-primary)}
+a.src .go{margin-left:auto;color:var(--color-faint)}
+
+footer{padding:10px 4px 0;font-size:11.5px;line-height:1.85;
+  color:var(--color-faint)}
+footer b{font-weight:500;color:var(--color-muted-fg)}
+footer .row{display:flex;flex-wrap:wrap;gap:4px 10px}
+footer .stale{color:var(--color-warn)}
+footer .ok{color:var(--color-down)}
+footer .bad{color:var(--color-warn)}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:768px){
+  .wrap{padding:0 24px}
+  header{padding:44px 0 26px}
+  h1{font-size:24px}
+  section{padding:24px 22px}
+  .lede p{font-size:16.5px}
+}
+"""
+
+CSS = CSS_LIGHT
+
+
 def fg_cn(rating):
     """美股恐惧贪婪指数档位的中文名"""
     return {"extreme fear": "极度恐惧", "fear": "恐惧", "neutral": "中性",
@@ -1040,6 +1387,7 @@ def icon(name, size=16, extra=""):
 
 SRC = {
     # key: (按钮中文名, 域名标签, url)
+    "xueqiu": ("雪球追踪", "cmb-tracker · 雪球块", "https://cmb-tracker.hellohopo.dpdns.org"),
     "market": ("实时行情", "market-live", "https://market-live.hellohopo.dpdns.org"),
     "xiaoxu": ("小旭恐惧", "xiaoxu-fear", "https://xiaoxu-fear.hellohopo.dpdns.org"),
     "cmb": ("银行追踪", "cmb-tracker", "https://cmb-tracker.hellohopo.dpdns.org"),
@@ -1056,20 +1404,46 @@ def jump(key, label=None):
             f'title="{esc(domain)}">{esc(label or domain)}{icon("arrow-ur", 11)}</a>')
 
 
+def _theme_color(theme):
+    return "#1e3a8a" if theme == "light" else "#0b0e14"
+
+
+def _pct_txt(v):
+    """当前收益率的纯文本形态，如 -2.34% / +14.85%（不带箭头，供小字说明用）"""
+    if v is None:
+        return "—"
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    return f"{n:+.2f}%"
+
+
 def esc(s):
     return (str(s) if s is not None else "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def render(f, narr, today, gen_at):
+def render(f, narr, today, gen_at, theme="light"):
     weekday = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"][
         datetime.strptime(today, "%Y-%m-%d").weekday()]
     narr = narr or {}
 
+    css = CSS_GLASS if theme == "glass" else CSS_LIGHT
+    # 玻璃版按设计系统建议加载 IBM Plex Sans（仅拉丁字符，中文自动回退系统字体）
+    font = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+            '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:'
+            'wght@400;500;600&display=swap" rel="stylesheet">') if theme == "glass" else ""
+    scheme = "dark" if theme == "glass" else "light dark"
+    body_cls = ""
     out = [f'<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
            f'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-           f'<meta name="color-scheme" content="light dark">'
-           f'<title>晚报 · 今日要点速览 {today}</title><style>{CSS}</style></head><body>'
-           f'<div class="wrap">']
+           f'<meta name="color-scheme" content="{scheme}">'
+           f'<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">'
+           f'<link rel="apple-touch-icon" href="apple-touch-icon.png">'
+           f'<link rel="manifest" href="manifest.json">'
+           f'<meta name="theme-color" content="{_theme_color(theme)}">'
+           f'<title>晚报 · 今日要点速览 {today}</title>{font}<style>{css}</style>'
+           f'</head><body{body_cls}><div class="wrap">']
 
     # ── 页头 ──
     out.append(f'<header><div class="brand"><h1>晚报 · 今日要点速览</h1>'
@@ -1129,8 +1503,11 @@ def render(f, narr, today, gen_at):
     if warns:
         rows = "".join(
             f'<div class="alert">{icon("alert", 16)}<div class="txt">'
-            f'<div class="name">{esc(i["name"])}<span>{esc(i.get("code"))} · 回落 '
-            f'{num(i.get("profit_drawdown_pct"), 1)} 点</span></div>'
+            f'<div class="name">{esc(i["name"])}<span>'
+            f'<span class="u">{esc(i.get("code"))}</span> · '
+            f'<span class="u">{_pct_txt(i.get("current_profit_pct"))}</span> · '
+            f'<span class="u">回落 {num(i.get("profit_drawdown_pct"), 1)} 点</span>'
+            f'</span></div>'
             f'<div class="desc">{esc(i.get("reminder"))}</div></div></div>' for i in warns)
         note = ""
     else:
@@ -1162,11 +1539,20 @@ def render(f, narr, today, gen_at):
             f'<div class="feed"><div class="feed-h">{icon("spark", 15)}<h3>AI 雷达 top5</h3>'
             f'<span class="link">{jump("airadar")}</span></div>{summary}{items_html}</div>')
 
-    if narr.get("xueqiu") or (f.get("xueqiu") or {}).get("daily_summary"):
-        txt = narr.get("xueqiu") or f["xueqiu"].get("daily_summary")
+    xq = f.get("xueqiu") or {}
+    if xq.get("daily_summary"):
+        # 源头 xueqiu-tracker 的 daily_summary 本身就是「逐人分行」的 LLM 汇总，
+        # 直接照抄，不再让本页的模型二次压缩——二次压缩会丢人（谷子地被挤掉过）。
+        lines = [ln.strip() for ln in (xq.get("daily_summary") or "").split("\n") if ln.strip()]
+        rows = "".join(
+            f'<div class="vitem"><span class="who">{esc(ln.split("：", 1)[0])}</span>'
+            f'<span class="say">{esc(ln.split("：", 1)[1] if "：" in ln else ln)}</span></div>'
+            for ln in lines)
+        fresh = "今日有更新" if (xq.get("new_count") or 0) > 0 else "今日无新发言"
         feeds.append(
             f'<div class="feed"><div class="feed-h">{icon("users", 15)}<h3>雪球大V</h3>'
-            f'<span class="link">{jump("cmb")}</span></div><p>{esc(txt)}</p></div>')
+            f'<span class="stamp">{fresh} · {xq.get("user_count") or len(lines)} 人</span>'
+            f'<span class="link">{jump("xueqiu")}</span></div>{rows}</div>')
 
     if narr.get("douban") or (f.get("douban") or {}).get("daily_summary"):
         txt = narr.get("douban") or f["douban"].get("daily_summary")
@@ -1221,6 +1607,8 @@ def main():
     ap.add_argument("--date", default=None, help="报告日期，默认今天")
     ap.add_argument("--no-llm", action="store_true")
     ap.add_argument("--reuse-narr", action="store_true", help="渲染时复用已生成的 narr.json")
+    ap.add_argument("--theme", default="light", choices=["light", "glass"],
+                    help="light=浅色（默认，线上用）；glass=玻璃拟态（设计系统建议方案）")
     args = ap.parse_args()
 
     today = args.date or NOW.strftime("%Y-%m-%d")
@@ -1291,8 +1679,9 @@ def main():
             log("  叙述生成失败，降级为数据版")
     facts["_check"] = check
 
-    html = render(facts, narr, today, gen_at)
-    out = os.path.join(HERE, "evening.html")
+    html = render(facts, narr, today, gen_at, args.theme)
+    name = "evening.html" if args.theme == "light" else f"evening_{args.theme}.html"
+    out = os.path.join(HERE, name)
     open(out, "w", encoding="utf-8").write(html)
     log(f"=== 完成：{out}（{len(html)} 字符）===")
 
