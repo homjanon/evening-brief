@@ -553,7 +553,8 @@ def build_packet(f):
         ap(f"【雪球大V｜{xq.get('fetched_at')}】")
         ap("  " + (xq.get("daily_summary") or "").replace("\n", "\n  "))
         for p in (xq.get("posts") or [])[:5]:
-            ap(f"  · {p.get('user_name')}：{re.sub(r'\\s+', ' ', p.get('text') or '')[:160]}")
+            _pt = re.sub(r"\s+", " ", p.get("text") or "")[:160]
+            ap(f"  · {p.get('user_name')}：{_pt}")
         ap("")
 
     # 豆瓣
