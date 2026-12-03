@@ -2,7 +2,7 @@
   "id": "evening",
   "name": "晚报 · 今日要点速览",
   "short_name": "晚报",
-  "description": "每天 20:00 汇总自建站点的当日要点：A股收盘、情绪面、持仓提醒、AI 与观点",
+  "description": "工作日 20:30 汇总自建站点的当日要点：A股收盘、情绪面、持仓提醒、AI 与观点",
   "start_url": ".",
   "scope": "./",
   "display": "standalone",
