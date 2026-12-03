@@ -573,12 +573,25 @@ def build_packet(f):
     # 热度雷达
     xh = f.get("xhs") or {}
     if xh:
-        ap(f"【资产热度雷达｜{xh.get('_date')}】状态 {xh.get('status')}")
-        for e in (xh.get("asset_events") or [])[:6]:
-            ap(f"  {e.get('asset')}｜{e.get('tone')}｜{e.get('title_llm') or e.get('title')}"
-               f"｜{', '.join(e.get('facts') or [])}")
-        for b in (xh.get("breakouts") or [])[:3]:
-            ap(f"  出圈：{b.get('word')}（{b.get('kind')} 榜第 {b.get('rank')}）")
+        ap(f"【资产热度雷达｜{xh.get('_date')}】来源为财联社消息面 + 全市场人气，"
+           f"口径标注 {xh.get('status')}（参考车道，非买卖建议）")
+        # 按资产归并：同一资产可能同时有偏多/偏空两条，必须让模型看到矛盾
+        by_asset = {}
+        for e in (xh.get("asset_events") or []):
+            by_asset.setdefault(e.get("asset") or "?", []).append(e)
+        for asset, evs in by_asset.items():
+            tones = [e.get("tone") or "中性" for e in evs]
+            uniq = []
+            for e in evs:
+                t = (e.get("title_llm") or e.get("title") or "").strip()
+                if t and t not in uniq:
+                    uniq.append(t)
+            flag = "⚠️多空并存" if (any("多" in x for x in tones) and any("空" in x for x in tones)) else tones[0]
+            ap(f"  {asset}｜{flag}｜{'；'.join(uniq[:2])}")
+        bks = [b for b in (xh.get("breakouts") or [])[:3]]
+        if bks:
+            ap("  出圈热词：" + " / ".join(
+                f"{b.get('word')}（榜第{b.get('rank')}）" for b in bks))
         ap("")
 
     return "\n".join(L)
@@ -588,7 +601,8 @@ def build_packet(f):
 NARRATIVE_SCHEMA = """{
   "lede": ["第一句", "第二句", "第三句"],
   "sentiment": "100~150 字，四个信号逐个点到",
-  "ai": "一句话",
+  "buzz": "资产热度 60~90 字",
+  "ai": "100 字以内，一段话",
   "xueqiu": "一句话",
   "douban": "一句话",
   "watch": "一句话"
@@ -614,10 +628,10 @@ def build_prompt(f, packet, violations=None):
 6. **sentiment 不得重复 lede 已说过的内容**。
 {fix}
 【要写的内容】
-**字数纪律：三句话合计 200 字以内（这是全篇最重要的一段，写足，但不要超）；sentiment 100~150 字（四信号逐个点到）；其余各句 ≤60 字。**
+**字数纪律：三句话合计 200 字以内（这是全篇最重要的一段，写足，但不要超）；sentiment 100~150 字（四信号逐个点到）；buzz 60~90 字；ai 100 字以内；其余各句 ≤60 字。**
 判断标准不是「字数少」，而是「每一句都在往前走」——不重复、不铺垫、不复述表格。
 
-- lede：三句话，各有分工，不许互相重复。
+- lede：**今天的三个重点**，各有分工，不许互相重复。
   第1句：A股今天什么状态 —— 关键指数涨跌 + 一句结构特征（大小盘分化/成长价值切换/红利抗跌），说清是权重拖累还是普跌。
   第2句：**只讲钱和广度** —— 涨跌家数、涨跌停家数（有成交额就带上并判断放量还是缩量），说明赚钱效应落在哪里。
   ⚠️ 第2句**不得重复第1句已经下过的结论**（第1句说了「涨多跌少 / 普跌 / 分化」，第2句就只报数字和量能，不要再讲一遍结构）。
@@ -630,7 +644,12 @@ def build_prompt(f, packet, violations=None):
   最后用半句下判断：四个信号合起来说明市场处于什么状态（结构性弱势 / 全面恐慌 / 量能修复中…）。
   ⚠️ 用户反馈过「看不到护盘」——原因就是把它省了。**禁止因为"不值得说"就略过任何一项。**
   ⚠️ 如果几项互相打架，直接指出（例如「指数跌但上涨家数占多数」「XXFI 仍红但护盘无形态」）。
-- ai：一句话归纳 AI 雷达今天 top 的**共性方向**，不要罗列标题。
+- buzz：**资产热度雷达**。把「哪些资产在被讨论、多空倾向如何」讲清，60~90 字。要求：
+  ① 点名具体资产（创业板/半导体/机器人/新能源车…），不要泛泛说"多个板块"；
+  ② 有偏多也有偏空时，**必须点出分歧**（例如"创业板同一日既见利好加红、又见偏空提示"）；
+  ③ 出现出圈热词（能上热搜的话题级词）要点一句，说明它在说什么事；
+  ④ 这是**参考车道**（财联社消息面 + 全市场人气），不是买卖建议，措辞保持中性，不要下结论。
+- ai：**汇总成一段话，100 字以内**，归纳 AI 雷达今天 top5 的共同方向。禁止逐条罗列标题、禁止用分号堆砌五件事。
 - xueqiu：一句话 —— 谁在说什么、关注什么。
 - douban：一句话 —— 楼主今天**讨论了什么话题、持什么态度**。⚠️ 不要写他买卖了什么、仓位多少，那是操作不是观点。
 - watch：一句话，今晚或明天最该盯的一个变量。**不得重复 lede 第3句已说过的外盘数字**，要往前看一步（例如待公布的数据、待开盘的板块、待验证的假设）。
@@ -668,7 +687,7 @@ def verify_numbers(narr, packet):
     texts = []
     if isinstance(narr.get("lede"), list):
         texts += [("lede", x) for x in narr["lede"]]
-    for k in ("sentiment", "ai", "xueqiu", "douban", "watch"):
+    for k in ("sentiment", "buzz", "ai", "xueqiu", "douban", "watch"):
         if narr.get(k):
             texts.append((k, narr[k]))
     for key, s in texts:
@@ -964,6 +983,16 @@ a.jump svg{flex:none}
 .metric.warn .v{color:var(--color-warn)}
 
 /* ── 持仓提醒 ── */
+.buzz{margin-top:18px;padding-top:18px;border-top:1px solid var(--color-divider)}
+.buzz-h{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.buzz-h .ic{color:var(--color-primary);flex:none;opacity:.85}
+.buzz-h span{font-size:12.5px;font-weight:600;letter-spacing:.01em;
+  color:var(--color-muted-fg)}
+.buzz-h .stamp{font-weight:400;font-size:11px;color:var(--color-faint);
+  margin-left:4px;letter-spacing:0}
+.buzz-h .link{margin-left:auto;display:inline-flex}
+.buzz p{font-size:14.5px;line-height:1.78}
+
 .alert{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--color-divider)}
 .alert:last-child{border-bottom:none;padding-bottom:0}
 .alert:first-child{padding-top:0}
@@ -985,8 +1014,9 @@ a.jump svg{flex:none}
 .feed-h{display:flex;align-items:center;gap:7px;margin-bottom:8px}
 .feed-h .ic{color:var(--color-primary);flex:none}
 .feed-h h3{font-size:12.5px;font-weight:600;letter-spacing:.01em;
-  color:var(--color-muted-fg)}
-.feed-h .link{margin-left:auto;display:inline-flex}
+  color:var(--color-muted-fg);white-space:nowrap;flex:none}
+.feed-h .stamp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-h .link{margin-left:auto;display:inline-flex;flex:none}
 .feed p{font-size:14.5px;line-height:1.78}
 .feed p.muted{color:var(--color-muted-fg);font-size:13.5px}
 
@@ -1375,6 +1405,7 @@ ICONS = {
     "message": '<path d="M20.5 12c0 4.1-3.8 7.4-8.5 7.4-1 0-2-.15-2.9-.42L4.5 20.5l1.3-3.7C4.4 15.4 3.5 13.8 3.5 12c0-4.1 3.8-7.4 8.5-7.4s8.5 3.3 8.5 7.4z"/>',
     "arrow-ur": '<path d="M7.5 16.5L16.5 7.5M9 7.5h7.5V15"/>',
     "link": '<path d="M10 13.5a4 4 0 006 .5l2.5-2.5a4 4 0 00-5.7-5.7L11.5 7"/><path d="M14 10.5a4 4 0 00-6-.5L5.5 12.5a4 4 0 005.7 5.7L12.5 17"/>',
+    "flame": '<path d="M12 2.6s5.2 4.1 5.2 8.6a5.2 5.2 0 01-10.4 0c0-1.4.5-2.6 1.2-3.6.4 1.1 1.1 1.9 2 1.9 1.1 0 1.8-.9 1.8-2.1 0-1.5-.6-3.1-.8-4.8z"/>',
     "house": '<path d="M3.5 10.5L12 3.5l8.5 7v9a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5z"/><path d="M9.5 20.5v-6h5v6"/>',
 }
 
@@ -1491,10 +1522,21 @@ def render(f, narr, today, gen_at, theme="light"):
         f'<div class="body"><div class="k">{esc(k)}</div><div class="v">{esc(v)}</div></div></div>'
         for ic, k, v, w in cards)
 
+    # 资产热度（并入今日重点，作为第四块内容）
+    buzz_block = ""
+    if narr.get("buzz"):
+        xh = f.get("xhs") or {}
+        tone_stamp = f'{esc(xh.get("_date") or "")} · 参考车道'
+        buzz_block = (f'<div class="buzz"><div class="buzz-h">{icon("flame", 15)}'
+                      f'<span>资产热度雷达</span><span class="stamp">{tone_stamp}</span>'
+                      f'<span class="link">{jump("xhs")}</span></div>'
+                      f'<p>{esc(narr["buzz"])}</p></div>')
+
     out.append(f'<section><div class="sec-h"><span class="idx">01</span>'
-               f'<h2>今日三句话</h2></div>'
+               f'<h2>今日重点</h2></div>'
                f'<div class="lede">{body}</div>'
-               f'<div class="metrics">{metric_html}</div></section>')
+               f'<div class="metrics">{metric_html}</div>'
+               f'{buzz_block}</section>')
 
     # ── ② 持仓提醒 ──
     h = f.get("holdings") or {}
@@ -1530,14 +1572,17 @@ def render(f, narr, today, gen_at, theme="light"):
 
     ar = f.get("airadar") or {}
     if ar.get("items"):
-        items_html = "".join(
-            f'<div class="ai-item"><span class="t"><span class="lane">{esc(a["lane"])}</span>'
-            f'{esc(a["title"])}</span><span class="s">{esc(a["summary"])}</span></div>'
-            for a in ai_top(ar["items"], 5))
-        summary = f'<p class="muted">{esc(narr["ai"])}</p>' if narr.get("ai") else ""
-        feeds.append(
-            f'<div class="feed"><div class="feed-h">{icon("spark", 15)}<h3>AI 雷达 top5</h3>'
-            f'<span class="link">{jump("airadar")}</span></div>{summary}{items_html}</div>')
+        # 用户定：AI 雷达只留一段汇总（100 字内），不再逐条罗列 top5。
+        # 想看具体条目去 ai-radar 源站。
+        n_top = ar.get("counts", {}).get("byLevel", {}).get("top") or 0
+        cnt = ar.get("counts", {}).get("total") or len(ar["items"])
+        stamp = f'{cnt} 条 · top {n_top}'
+        if narr.get("ai"):
+            feeds.append(
+                f'<div class="feed"><div class="feed-h">{icon("spark", 15)}'
+                f'<h3>AI 雷达</h3><span class="stamp">{stamp}</span>'
+                f'<span class="link">{jump("airadar")}</span></div>'
+                f'<p>{esc(narr["ai"])}</p></div>')
 
     xq = f.get("xueqiu") or {}
     if xq.get("daily_summary"):
@@ -1626,8 +1671,8 @@ def main():
         "douban": fetch_douban,
         "turnover": lambda: fetch_turnover(today),
         "airadar": lambda: fetch_airadar(now),
-        # xhs-heat 暂不纳入（polo 2026-12-03 定：⑤ 只留 AI/雪球/豆瓣/情绪面四项）
-        # "xhs": lambda: fetch_xhs(now),
+        # xhs-heat 2026-12-03 恢复：资产热度进「今日重点」（polo 定）
+        "xhs": lambda: fetch_xhs(now),
     }
     raw = {}
     with ThreadPoolExecutor(max_workers=9) as ex:
