@@ -1,6 +1,6 @@
 # 晚报 · 今日要点速览
 
-每天 20:00 把 6 个自建站点的当日数据汇总成一份「看一眼就够」的速览页。
+工作日每天 20:30 把 7 个自建站点的当日数据汇总成一份「看一眼就够」的速览页。
 
 **线上地址**：https://evening.hellohopo.dpdns.org
 
@@ -8,7 +8,7 @@
 
 **能让 AI 提炼的就让它提炼，要看原始列表请点源站直达。**
 
-页面上只保留四个区块：今日三句话 / 持仓提醒 / 今日信息流 / 源站直达。没有行情表格——那些数据在各自的源站上本来就更全。
+页面上只保留四个区块：**今日重点**（三句话 + 6 个指标卡 + 资产热度雷达）/ 持仓提醒 / 今日信息流 / 源站直达。没有行情表格——那些数据在各自的源站上本来就更全。
 
 ## 数据源
 
@@ -17,9 +17,10 @@
 | market-live | 指数、商品、估值、美股、XXFI、冰点、广度、VIX | `/api/data`（CF Worker 实时） |
 | xiaoxu-fear | XXFI 主表、冰点、国家队护盘、850 天线、两市成交额缓存 | `xxfi_report.json` 直连 + `output/*.json` 经 raw |
 | cmb-tracker | 持仓回撤与提醒、六银行五维 | `output/cmb_report.json`、`data/holdings_drawdown.json` |
-| xueqiu-tracker | 雪球大V 每日观点汇总 | `data/latest.json` |
+| xueqiu-tracker | 雪球大V 每日观点汇总（逐人） | `data/latest.json` |
 | douban-tracker | 豆瓣楼主今日总览 | `data/latest.json` 直连 |
-| ai-radar | AI 雷达 top5（同事件去重） | `daily/<date>.json` |
+| ai-radar | AI 雷达（同事件去重后取 top5，最终只输出一段汇总） | `daily/<date>.json` |
+| xhs-heat | 资产热度雷达（**只消费当日资讯原文**） | `daily/<date>.json` 的 `reference.news` |
 
 **成交额**取自 xiaoxu-fear 的 `output/_turnover_cache.json`——和冰点 D4 的放量倍数同源，口径一致。
 
@@ -43,13 +44,15 @@ python selftest.py                    # 离线自测（去重 / 数字校验 / �
 
 本脚本**只用 Python 标准库**，不需要 pip install。
 
-LLM 后端按环境变量优先级自动选择：`SILICONFLOW_API_KEY` → `SENSENOVA_API_KEY` → `AGNES_API_KEY`；本地没有环境变量时读 `~/.workbuddy/models.json`。
+LLM 后端按环境变量优先级自动选择：`AGNES_API_KEY` → `GEMINI_API_KEY` → `SENSENOVA_API_KEY`；本地没有环境变量时读 `~/.workbuddy/models.json`。详见下方「LLM 三档降级链」。
 
 产物：`evening.html`（页面）、`facts.json`（事实结构）、`packet.txt`（喂给模型的文本）、`narr.json`（模型输出）。
 
 ## 部署
 
-- **触发**：无 GitHub schedule。由 Cloudflare Worker `qdii-dispatch` 每天 20:00（北京）调 `workflow_dispatch`。
+- **触发**：无 GitHub schedule。由 Cloudflare Worker `qdii-dispatch` **工作日 20:30（北京）** 调 `workflow_dispatch`（**周末不发**）。
+
+  20:00 → 20:30 的调整理由（2026-12-03）：把上游数据压到最近——xhs-heat 改到 20:10、douban 新增 20:00 一轮，晚报 20:30 拿到的是 20 分钟前和 30 分钟前的产物；market-live 同步从 19:45 那轮变成 20:15 那轮（始终落后 15 分钟）。
 - **Pages**：main 分支 `/docs`，CNAME `evening.hellohopo.dpdns.org`。
 
 ### LLM 三档降级链（移植 xhs-heat `scripts/llm_chain.py`，polo 2026-11-26 定稿）
