@@ -938,204 +938,182 @@ def parse_json_block(txt):
 #   · 图标一律内联 SVG（Lucide 路径），不用 emoji 作结构图标
 #   · hover/focus 过渡 150–250ms，prefers-reduced-motion 下关闭
 CSS_LIGHT = """
+/* ===== 晚报 · 浅色正式版 =====
+   骨架来自方向三（状态条 / 指标带 / 行化信息 / 等宽数字）
+   配色改为浅色：白底 + 青绿强调 + A股红绿，只在状态和数字上着色
+   版面：左右等宽 50:50，源站条与页脚全宽收底 */
 :root{
-  --color-background:#f7f8fa;
-  --color-surface:#ffffff;
-  --color-surface-2:#f3f5f8;
-  --color-foreground:#111418;
-  --color-muted-fg:#59616e;
-  --color-faint:#8b929e;
-  --color-border:#e5e9ef;
-  --color-divider:#eef1f5;
-  --color-primary:#1e40af;
-  --color-primary-soft:#eef3ff;
-  --color-up:#c23a34;
-  --color-down:#0e7a56;
-  --color-warn:#9a5900;
-  --color-warn-soft:#fdf6e8;
-  --color-shadow:0 1px 2px rgba(16,20,24,.04),0 4px 16px rgba(16,20,24,.04);
-  --r-sm:8px;--r-md:12px;--r-lg:16px;
-}
-/* 深色模式 = 实心卡片方案（polo 2026-12-03 定）：
-   卡片不透明、无磨砂反光、无投影；强调靠左侧细竖条 + 数字变色，
-   让 90% 是文字的页面不被视觉装饰干扰。 */
-@media(prefers-color-scheme:dark){
-  :root{
-    --color-background:#0b0e14;
-    --color-surface:#141922;
-    --color-surface-2:#1a2029;
-    --color-foreground:#e6edf3;
-    --color-muted-fg:#9aa7b8;
-    --color-faint:#6e7a8a;
-    --color-border:#232a35;
-    --color-divider:#1d242e;
-    --color-primary:#6ea8fe;
-    --color-primary-soft:rgba(110,168,254,.12);
-    --color-up:#f07167;
-    --color-down:#3fb950;
-    --color-warn:#d29922;
-    --color-warn-soft:#1b1915;
-    --color-shadow:none;
-  }
-  body{background:radial-gradient(1100px 560px at 50% -18%,#131a26 0%,#0b0e14 68%);
-    background-attachment:fixed}
-  section{box-shadow:none}
-  .sec-h .idx{background:none;padding:0;letter-spacing:.1em;opacity:.8}
-  .lede p{color:#dfe7f0}
-  .lede p:first-child{color:#eef4fa}
-  .metric{border-left:2px solid #232b36;border-color:#202730}
-  .metric.warn{border-left-color:var(--color-warn)}
-  .metric .v{color:#eaf1f8}
-  .metric.warn .v{color:#e3b341}
-  .feed p{color:#dbe4ee}
-  .ai-item .t{color:#e8eff7}
-  .alert .name{color:#eaf1f8}
-  a.src{background:var(--color-surface-2);border-color:#202730;color:#dfe7f0}
-  a.src:hover,a.src:focus-visible{background:#1f2732;border-color:#33404f;color:#fff}
-  .meta b,.sec-h h2{color:#e6edf3}
+  --bg:#ffffff;
+  --bg-2:#f7f8fa;
+  --bg-3:#f2f4f7;
+  --line:#e6e9ee;
+  --line-2:#d3d8e0;
+  --ink:#14181d;
+  --ink-2:#474f5a;
+  --ink-3:#8b939f;
+  --teal:#0f766e;
+  --teal-2:#0d5f59;
+  --teal-soft:#edf6f4;
+  --up:#c0392b;
+  --down:#157a54;
+  --amber:#a8620a;
+  --amber-soft:#fdf5e6;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",monospace;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",
-    "Microsoft YaHei",system-ui,sans-serif;
-  background:var(--color-background);color:var(--color-foreground);
-  font-size:15px;line-height:1.7;padding-bottom:32px;
-  -webkit-font-smoothing:antialiased;
-}
-.wrap{max-width:660px;margin:0 auto;padding:0 16px}
-.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);
+  font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
-/* ── 页头 ── */
-header{padding:28px 0 20px}
-.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-h1{font-size:20px;font-weight:600;letter-spacing:-.01em}
-.brand .tagline{font-size:12px;color:var(--color-faint)}
-.meta{margin-top:8px;font-size:12px;color:var(--color-muted-fg);
-  display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.meta .sep{color:var(--color-border)}
-.meta b{font-weight:500;color:var(--color-foreground)}
+.page{max-width:1360px;margin:0 auto;padding:0 32px}
 
-/* ── 区块 ── */
-section{background:var(--color-surface);border:1px solid var(--color-border);
-  border-radius:var(--r-lg);padding:20px 18px;margin-bottom:12px;
-  box-shadow:var(--color-shadow)}
-.sec-h{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.sec-h .idx{font-size:11px;font-weight:600;color:var(--color-primary);
-  background:var(--color-primary-soft);border-radius:6px;padding:2px 7px;
-  letter-spacing:.02em;line-height:1.5}
-.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.005em}
-.sec-h .link{margin-left:auto}
+/* ══ 顶部状态条（全宽）══ */
+.statusbar{background:var(--bg-2);border-bottom:1px solid var(--line)}
+.sb{max-width:1360px;margin:0 auto;padding:0 32px;height:48px;
+  display:flex;align-items:center;gap:22px}
+.sb .brand{font-size:15px;font-weight:600;letter-spacing:.02em;
+  display:flex;align-items:center;gap:8px}
+.sb .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);flex:none}
+.sb .sep{width:1px;height:14px;background:var(--line-2)}
+.sb .item{font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+.sb .item b{color:var(--ink-2);font-weight:500}
+.sb .ok{margin-left:auto;font-size:12px;color:var(--down);
+  display:flex;align-items:center;gap:5px}
 
-/* ── 跳转链接（触控 44px 高度，视觉轻量）── */
-a.jump{display:inline-flex;align-items:center;gap:3px;min-height:44px;
-  padding:0 2px;margin:-12px 0;font-size:11.5px;color:var(--color-faint);
-  text-decoration:none;transition:color .18s ease}
-a.jump:hover,a.jump:focus-visible{color:var(--color-primary)}
-a.jump:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px;
-  border-radius:4px}
-a.jump svg{flex:none}
+/* ══ 指标带（全宽，6 等分）══ */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);
+  border-bottom:1px solid var(--line)}
+.kpi{padding:15px 18px;border-right:1px solid var(--line);min-width:0}
+.kpi:last-child{border-right:none}
+.kpi .k{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);
+  letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-family:var(--mono);font-size:17px;font-weight:600;margin-top:5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.kpi.hot .v{color:var(--amber)}
+.kpi.hot .k::after{content:" ▪";font-size:8px;vertical-align:1px}
 
-/* ── 三句话 ── */
-.lede p{font-size:16px;line-height:1.85;letter-spacing:-.003em}
+/* ══ 主体：左右等宽 ══ */
+main{display:grid;grid-template-columns:1fr 1fr;gap:0;padding-top:0}
+.col{padding:26px 0 0}
+.col-l{padding-right:30px;border-right:1px solid var(--line)}
+.col-r{padding-left:30px}
+
+/* 区块头 */
+.sh{display:flex;align-items:center;gap:9px;margin-bottom:12px;
+  padding-bottom:10px;border-bottom:1px solid var(--line-2)}
+.sh .no{font-family:var(--mono);font-size:10.5px;font-weight:600;
+  color:var(--teal);letter-spacing:.08em}
+.sh h2{font-size:13px;font-weight:600;letter-spacing:.03em;color:var(--ink)}
+.sh .stamp{margin-left:auto;font-family:var(--mono);font-size:10.5px;
+  color:var(--ink-3);white-space:nowrap}
+.sh .stale{background:var(--amber-soft);color:var(--amber);padding:1px 6px;
+  border-radius:2px;margin-left:8px;font-family:var(--mono);font-size:10px;
+  font-weight:500}
+.block{margin-bottom:30px}
+.block:last-child{margin-bottom:0}
+
+/* 三句话 */
+.lede p{font-size:15px;line-height:1.86;color:var(--ink-2);letter-spacing:-.002em}
 .lede p+p{margin-top:12px}
-.lede p:first-child{font-weight:500}
-.lede .hl{font-weight:600;color:var(--color-foreground)}
+.lede p:first-child{color:var(--ink);font-weight:500}
 
-/* ── 指标网格 ── */
-.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));
-  gap:8px;margin-top:18px;padding-top:18px;border-top:1px solid var(--color-divider)}
-.metric{background:var(--color-surface-2);border-radius:var(--r-md);
-  padding:10px 12px;display:flex;align-items:center;gap:10px;min-height:56px}
-.metric .ic{color:var(--color-faint);flex:none}
-.metric .body{min-width:0}
-.metric .k{font-size:11px;color:var(--color-muted-fg);line-height:1.4;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.metric .v{font-size:13.5px;font-weight:600;line-height:1.45;
-  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.metric.warn{background:var(--color-warn-soft)}
-.metric.warn .ic{color:var(--color-warn)}
-.metric.warn .v{color:var(--color-warn)}
+/* 资产热度 */
+.buzz p{font-size:13.5px;line-height:1.82;color:var(--ink-2)}
 
-/* ── 持仓提醒 ── */
-.buzz{margin-top:18px;padding-top:18px;border-top:1px solid var(--color-divider)}
-.buzz-h{display:flex;align-items:center;gap:7px;margin-bottom:8px}
-.buzz-h .ic{color:var(--color-primary);flex:none;opacity:.85}
-.buzz-h span{font-size:12.5px;font-weight:600;letter-spacing:.01em;
-  color:var(--color-muted-fg)}
-.buzz-h .stamp{font-weight:400;font-size:11px;color:var(--color-faint);
-  margin-left:4px;letter-spacing:0}
-.buzz-h .link{margin-left:auto;display:inline-flex}
-.buzz p{font-size:14.5px;line-height:1.78}
+/* 持仓行 */
+.hrow{display:grid;grid-template-columns:1fr auto;gap:2px 16px;
+  padding:11px 0;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:none;padding-bottom:0}
+.hrow .nm{font-size:13.5px;font-weight:600;color:var(--ink)}
+.hrow .cd{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);
+  margin-left:7px;font-weight:400}
+.hrow .num{font-family:var(--mono);font-size:12.5px;text-align:right;
+  white-space:nowrap;color:var(--ink-2)}
+.hrow .rem{grid-column:1/3;font-size:12px;color:var(--ink-3);line-height:1.62}
+.pos{color:var(--up)}.neg{color:var(--down)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:600;
+  color:var(--teal);background:var(--teal-soft);padding:1px 5px;border-radius:2px;
+  margin-right:7px;vertical-align:1.5px}
 
-.alert{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--color-divider)}
-.alert:last-child{border-bottom:none;padding-bottom:0}
-.alert:first-child{padding-top:0}
-.alert .ic{color:var(--color-warn);flex:none;margin-top:2px}
-.alert .txt{flex:1;min-width:0}
-.alert .name{font-size:14px;font-weight:600;line-height:1.5}
-.alert .name span{font-weight:400;font-size:11.5px;color:var(--color-faint);
-  margin-left:5px;font-variant-numeric:tabular-nums;display:inline-block;line-height:1.5}
-.alert .name .u{white-space:nowrap}
-.alert .desc{font-size:12.5px;color:var(--color-muted-fg);line-height:1.65;margin-top:2px}
-.quiet{display:flex;align-items:center;gap:8px;font-size:13.5px;
-  color:var(--color-muted-fg);padding:2px 0}
-.quiet .ic{color:var(--color-down);flex:none}
+/* 信息流（右栏） */
+.feed{padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.feed:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.fh{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.fh h3{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--teal)}
+.fh .stamp{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.feed p{font-size:13px;line-height:1.84;color:var(--ink-2)}
+.vrow{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:9px 0;
+  border-top:1px solid var(--line);font-size:12.5px;line-height:1.72}
+.vrow:first-of-type{border-top:none}
+.vrow .who{font-weight:600;color:var(--ink);font-size:12px}
+.vrow .say{color:var(--ink-2)}
 
-/* ── 信息流卡片 ── */
-.feed{padding:16px 0;border-bottom:1px solid var(--color-divider)}
-.feed:first-of-type{padding-top:0}
-.feed:last-of-type{border-bottom:none;padding-bottom:0}
-.feed-h{display:flex;align-items:center;gap:7px;margin-bottom:8px}
-.feed-h .ic{color:var(--color-primary);flex:none}
-.feed-h h3{font-size:12.5px;font-weight:600;letter-spacing:.01em;
-  color:var(--color-muted-fg);white-space:nowrap;flex:none}
-.feed-h .stamp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.feed-h .link{margin-left:auto;display:inline-flex;flex:none}
-.feed p{font-size:14.5px;line-height:1.78}
-.feed p.muted{color:var(--color-muted-fg);font-size:13.5px}
+/* ══ 源站直达（全宽收底）══ */
+.sources{margin-top:32px;border-top:1px solid var(--line-2);
+  padding:20px 0 44px}
+.src-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.src-head h2{font-size:13px;font-weight:600;letter-spacing:.03em}
+.src-head .hint{font-size:11.5px;color:var(--ink-3)}
+.srcs{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+a.src{font-size:12.5px;color:var(--ink-2);text-decoration:none;
+  background:var(--bg-2);border:1px solid var(--line);border-radius:4px;
+  padding:13px 14px;transition:all .16s ease;
+  display:flex;align-items:center;justify-content:space-between;gap:8px}
+a.src span.arw{color:var(--ink-3);font-size:11px;flex:none}
+a.src:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+a.src:hover span.arw{color:var(--teal)}
 
-.ai-item{padding:10px 0;border-top:1px dashed var(--color-divider)}
-.ai-item:first-of-type{border-top:none;padding-top:2px}
-.ai-item .t{font-size:14px;font-weight:500;line-height:1.6;display:block;
-  letter-spacing:-.002em}
-.ai-item .t .lane{font-size:10px;font-weight:600;color:var(--color-primary);
-  background:var(--color-primary-soft);border-radius:4px;padding:1px 5px;
-  margin-right:6px;vertical-align:1.5px;letter-spacing:.03em}
-.ai-item .s{font-size:12.5px;color:var(--color-muted-fg);line-height:1.7;
-  margin-top:3px;display:block}
 
-/* ── 源站直达 ── */
-.srclist{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));
-  gap:8px}
-a.src{display:flex;align-items:center;gap:8px;min-height:44px;
-  padding:9px 12px;border-radius:var(--r-md);
-  background:var(--color-surface-2);text-decoration:none;
-  color:var(--color-foreground);font-size:13px;font-weight:500;
-  transition:background .18s ease,color .18s ease;border:1px solid transparent}
-a.src:hover,a.src:focus-visible{background:var(--color-primary-soft);
-  color:var(--color-primary);border-color:var(--color-border)}
-a.src:focus-visible{outline:2px solid var(--color-primary);outline-offset:1px}
-a.src svg{flex:none;color:var(--color-faint)}
-a.src:hover svg,a.src:focus-visible svg{color:var(--color-primary)}
-a.src .go{margin-left:auto;color:var(--color-faint)}
+/* ══ 响应式：手机端 ══ */
+@media(max-width:900px){
+  .page,.sb{padding:0 18px}
+  /* 状态条：品牌+日期一行，其余折行 */
+  .sb{height:auto;min-height:46px;padding-top:11px;padding-bottom:11px;
+    gap:10px 14px;flex-wrap:wrap}
+  .sb .brand{font-size:14.5px}
+  .sb .sep{display:none}
+  .sb .item{font-size:11.5px}
+  .sb .ok{margin-left:auto;font-size:11.5px}
+  /* 指标带：2 列，给足宽度避免截断 */
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .kpi{padding:13px 14px;border-bottom:1px solid var(--line)}
+  .kpi:nth-child(odd){border-right:1px solid var(--line)}
+  .kpi:nth-child(even){border-right:none}
+  .kpi:last-child{border-bottom:none}
+  .kpi .k{font-size:10px}
+  .kpi .v{font-size:16px;margin-top:4px}
+  /* 双栏 → 单栏 */
+  main{grid-template-columns:1fr}
+  .col-l{padding-right:0;border-right:none}
+  .col-r{padding-left:0;border-top:1px solid var(--line-2);
+    margin-top:24px;padding-top:24px}
+  /* 持仓：名称与数字上下排，避免名称换行 */
+  .hrow{grid-template-columns:1fr;gap:3px}
+  .hrow .num{text-align:left;font-size:13px}
+  .hrow .rem{grid-column:1/2}
+  .hrow .nm{font-size:14px}
+  .block{margin-bottom:26px}
+  /* 三句话正文放大到 16px（移动端底线） */
+  .lede p{font-size:16px;line-height:1.84}
+  .buzz p,.feed p{font-size:14px;line-height:1.82}
+  .vrow{grid-template-columns:80px 1fr;gap:10px;font-size:13.5px}
+  .vrow .who{font-size:13px}
+  /* 源站：2 列 */
+  .srcs{grid-template-columns:repeat(2,1fr);gap:8px}
+  a.src{padding:13px;font-size:13px}
+  .sh h2,.src-head h2{font-size:14px}
+  .sh .stamp{font-size:10px}
+}
 
-/* ── 页脚 ── */
-footer{padding:8px 4px 0;font-size:11.5px;line-height:1.85;
-  color:var(--color-faint)}
-footer b{font-weight:500;color:var(--color-muted-fg)}
-footer .row{display:flex;flex-wrap:wrap;gap:4px 10px}
-footer .stale{color:var(--color-warn)}
-footer .ok{color:var(--color-down)}
-footer .bad{color:var(--color-warn)}
-
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(min-width:768px){
-  .wrap{padding:0 24px}
-  header{padding:40px 0 24px}
-  h1{font-size:23px}
-  section{padding:24px 22px}
-  .lede p{font-size:16.5px}
+/* ══ 窄屏（≤380px，iPhone SE 等）══ */
+@media(max-width:380px){
+  .page,.sb{padding:0 14px}
+  .kpi .v{font-size:15px}
+  .lede p{font-size:15.5px}
+  a.src{font-size:12.5px;padding:12px}
 }
 """
 
@@ -1202,12 +1180,17 @@ section{position:relative;background:var(--color-surface);
 section::before{content:"";position:absolute;left:0;right:0;top:0;height:52%;
   background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.012) 34%,transparent 58%);
   pointer-events:none;border-radius:inherit}
-.sec-h{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.sec-h{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .sec-h .idx{font-size:11px;font-weight:600;color:var(--color-primary);
   background:var(--color-primary-soft);border:1px solid rgba(125,171,255,.22);
   border-radius:6px;padding:2px 7px;letter-spacing:.02em;line-height:1.5}
-.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.005em}
-.sec-h .link{margin-left:auto}
+.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.005em;flex:none}
+.sec-h .tail{margin-left:auto;display:inline-flex;align-items:center;
+  gap:8px;flex:none}
+.dt{font-size:11px;color:var(--color-faint);font-variant-numeric:tabular-nums;
+  white-space:nowrap;flex:none}
+.dt.stale{color:var(--color-warn)}
+.dt.stale::before{content:"\26a0 ";font-size:10px}
 
 a.jump{display:inline-flex;align-items:center;gap:3px;min-height:44px;
   padding:0 2px;margin:-12px 0;font-size:11.5px;color:var(--color-faint);
@@ -1261,7 +1244,8 @@ a.jump svg{flex:none}
 .feed-h .ic{color:var(--color-primary);flex:none}
 .feed-h h3{font-size:12.5px;font-weight:600;letter-spacing:.01em;
   color:var(--color-muted-fg)}
-.feed-h .link{margin-left:auto;display:inline-flex}
+.feed-h .tail{margin-left:auto;display:inline-flex;align-items:center;
+  gap:8px;flex:none}
 .feed p{font-size:14.5px;line-height:1.78;color:#eef3fb}
 .feed p.muted{color:var(--color-muted-fg);font-size:13.5px}
 
@@ -1357,11 +1341,16 @@ h1{font-size:21px;font-weight:600;letter-spacing:-.015em}
 /* 实心卡片：一条极细描边定形，不加投影、不加反光 */
 section{background:var(--color-surface);border:1px solid var(--color-border);
   border-radius:var(--r-lg);padding:20px 18px;margin-bottom:14px}
-.sec-h{display:flex;align-items:center;gap:9px;margin-bottom:15px}
+.sec-h{display:flex;align-items:center;gap:9px;margin-bottom:15px;flex-wrap:wrap}
 .sec-h .idx{font-size:11px;font-weight:600;color:var(--color-primary);
   opacity:.8;letter-spacing:.1em;font-variant-numeric:tabular-nums}
-.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.005em;color:#e9eff6}
-.sec-h .link{margin-left:auto}
+.sec-h h2{font-size:15px;font-weight:600;letter-spacing:-.005em;color:#e9eff6;flex:none}
+.sec-h .tail{margin-left:auto;display:inline-flex;align-items:center;
+  gap:8px;flex:none}
+.dt{font-size:11px;color:var(--color-faint);font-variant-numeric:tabular-nums;
+  white-space:nowrap;flex:none}
+.dt.stale{color:var(--color-warn)}
+.dt.stale::before{content:"\26a0 ";font-size:10px}
 
 a.jump{display:inline-flex;align-items:center;gap:3px;min-height:44px;
   padding:0 2px;margin:-12px 0;font-size:11.5px;color:var(--color-faint);
@@ -1412,7 +1401,8 @@ a.jump svg{flex:none}
 .feed-h .ic{color:var(--color-primary);opacity:.85;flex:none}
 .feed-h h3{font-size:12.5px;font-weight:600;letter-spacing:.01em;
   color:var(--color-muted-fg)}
-.feed-h .link{margin-left:auto;display:inline-flex}
+.feed-h .tail{margin-left:auto;display:inline-flex;align-items:center;
+  gap:8px;flex:none}
 .feed p{font-size:14.5px;line-height:1.8;color:#dbe4ee}
 .feed p.muted{color:var(--color-muted-fg);font-size:13.5px}
 
@@ -1510,6 +1500,40 @@ def jump(key, label=None):
             f'title="{esc(domain)}">{esc(label or domain)}{icon("arrow-ur", 11)}</a>')
 
 
+def _stale_badge(f, date_key, today):
+    """非当日时才输出的警示小标（默认不显示时间戳；缺失也提示）。
+    返回带尾随空格的串，便于直接拼进 stamp。"""
+    v = (f.get("dates") or {}).get(date_key)
+    if not v:
+        return '<span class="stale">数据缺失</span> '
+    if str(v) == str(today):
+        return ""
+    return f'<span class="stale">{esc(v)}</span> '
+
+
+def _pos_cls(v):
+    """涨跌方向 class：正=pos（红），负=neg（绿），缺失留空。"""
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return ""
+    return "pos" if n >= 0 else "neg"
+
+
+def _hold_tag(i):
+    """持仓提醒的档位标签：从 reminder 文案里提取动作（减/接/守/加）。"""
+    rem = i.get("reminder") or ""
+    if "减仓锁利" in rem and "暂不" not in rem:
+        return "减"
+    if "加大买入" in rem:
+        return "加"
+    if "分批接回" in rem:
+        return "接"
+    if "暂不减仓" in rem:
+        return "守"
+    return "看"
+
+
 def _theme_color(theme):
     return "#1e3a8a" if theme == "light" else "#0b0e14"
 
@@ -1549,21 +1573,14 @@ def render(f, narr, today, gen_at, theme="light"):
            f'<link rel="manifest" href="manifest.json">'
            f'<meta name="theme-color" content="{_theme_color(theme)}">'
            f'<title>晚报 · 今日要点速览 {today}</title>{font}<style>{css}</style>'
-           f'</head><body{body_cls}><div class="wrap">']
+           f'</head><body{body_cls}>']
 
-    # ── 页头 ──
-    out.append(f'<header><div class="brand"><h1>晚报 · 今日要点速览</h1>'
-               f'<span class="tagline">收盘复盘</span></div>'
-               f'<div class="meta"><span>{today} {weekday}</span><span class="sep">·</span>'
-               f'<span>生成于 <b>{gen_at}</b></span><span class="sep">·</span>'
-               f'<span><b>{len(f["dates"])}</b> 个数据源</span></div></header>')
-
-    # ── ① 今日三句话 ──
+    # ── 三句话 ──
     lede = narr.get("lede") or []
     body = "".join(f"<p>{esc(x)}</p>" for x in lede) if lede else \
-        '<p class="muted" style="color:var(--color-muted-fg);font-size:13.5px">叙述未生成</p>'
+        '<p class="muted" style="color:var(--ink-3);font-size:13.5px">叙述未生成</p>'
 
-    # 指标卡
+    # ── 指标卡（0：图标名 1：标签 2：值 3：是否警示）──
     cards = []
     x = f.get("xxfi") or {}
     if x:
@@ -1579,11 +1596,9 @@ def render(f, narr, today, gen_at, theme="light"):
                       gd.get("verdict") not in ("none", None)))
     m8 = f.get("ma850") or {}
     if m8:
-        # 标签已写「850 天线」，值只留判断结论（原话「局部进入 850 抄底区」→「局部进入」）
         v8 = (m8.get("verdict_text") or "—").replace("850 ", "").replace(" 850", "")
         v8 = v8.replace("抄底区", "").strip() or "—"
-        cards.append(("trend-down", "850 天线", v8,
-                      (m8.get("below_count") or 0) > 0))
+        cards.append(("trend-down", "850 天线", v8, (m8.get("below_count") or 0) > 0))
     uf = f.get("us_fear") or {}
     if (uf.get("vix") or {}).get("price") is not None:
         cards.append(("activity", "VIX", num(uf["vix"]["price"]), False))
@@ -1592,131 +1607,141 @@ def render(f, narr, today, gen_at, theme="light"):
         label = "两市成交" if tn.get("exact") else f'成交 {esc(tn.get("date"))[5:]}'
         cards.append(("coins", label, f'{yi(tn["total_yuan"])} 亿', not tn.get("exact")))
 
-    metric_html = "".join(
-        f'<div class="metric{" warn" if w else ""}">{icon(ic, 18)}'
-        f'<div class="body"><div class="k">{esc(k)}</div><div class="v">{esc(v)}</div></div></div>'
+    # ══════════ 顶部状态条 ══════════
+    chk = f.get("_check") or {}
+    if chk.get("passed") is True:
+        sb_status = '<span class="ok">✓ 数字自检通过</span>'
+    elif chk.get("passed") is False:
+        sb_status = '<span class="ok" style="color:var(--amber)">⚠ 数字自检未通过</span>'
+    else:
+        # passed=None：本次没跑校验（如 --reuse-narr / --no-llm）。
+        # 不能显示成"通过"误导人，也不留空——明说"未校验"。
+        sb_status = '<span class="ok" style="color:var(--ink-3)">数字未校验</span>'
+    out.append(
+        f'<div class="statusbar"><div class="sb">'
+        f'<span class="brand"><span class="dot"></span>晚报</span>'
+        f'<span class="sep"></span>'
+        f'<span class="item"><b>{today}</b> {weekday}</span>'
+        f'<span class="item">生成 <b>{gen_at}</b></span>'
+        f'<span class="item">源 <b>{len(f["dates"])}</b></span>'
+        f'{sb_status}</div></div>')
+    out.append('<div class="page">')
+
+    # ══════════ 指标带（6 等分）══════════
+    kpi_html = "".join(
+        f'<div class="kpi{" hot" if w else ""}">'
+        f'<div class="k">{esc(k)}</div><div class="v">{esc(v)}</div></div>'
         for ic, k, v, w in cards)
+    out.append(f'<div class="kpis">{kpi_html}</div>')
+    out.append('<main>')
 
-    # 资产热度（并入今日重点，作为第四块内容）
-    buzz_block = ""
-    if narr.get("buzz"):
-        xh = f.get("xhs") or {}
-        tone_stamp = f'{esc(xh.get("_date") or "")} · 参考车道'
-        buzz_block = (f'<div class="buzz"><div class="buzz-h">{icon("flame", 15)}'
-                      f'<span>资产热度雷达</span><span class="stamp">{tone_stamp}</span>'
-                      f'<span class="link">{jump("xhs")}</span></div>'
-                      f'<p>{esc(narr["buzz"])}</p></div>')
+    # ══════════ 左栏 ══════════
+    out.append('<div class="col col-l">')
+    out.append(
+        '<div class="block"><div class="sh"><span class="no">01</span>'
+        f'<h2>今日重点</h2><span class="stamp">market-live ↗</span></div>'
+        f'<div class="lede">{body}</div></div>')
 
-    out.append(f'<section><div class="sec-h"><span class="idx">01</span>'
-               f'<h2>今日重点</h2></div>'
-               f'<div class="lede">{body}</div>'
-               f'<div class="metrics">{metric_html}</div>'
-               f'{buzz_block}</section>')
-
-    # ── ② 持仓提醒 ──
     h = f.get("holdings") or {}
     items = h.get("items") or []
     warns = [i for i in items if i.get("reminder")]
     if warns:
         rows = "".join(
-            f'<div class="alert">{icon("alert", 16)}<div class="txt">'
-            f'<div class="name">{esc(i["name"])}<span>'
-            f'<span class="u">{esc(i.get("code"))}</span> · '
-            f'<span class="u">{_pct_txt(i.get("current_profit_pct"))}</span> · '
-            f'<span class="u">回落 {num(i.get("profit_drawdown_pct"), 1)} 点</span>'
-            f'</span></div>'
-            f'<div class="desc">{esc(i.get("reminder"))}</div></div></div>' for i in warns)
-        note = ""
+            '<div class="hrow">'
+            f'<div><span class="tag">{_hold_tag(i)}</span>'
+            f'<span class="nm">{esc(i["name"])}</span>'
+            f'<span class="cd">{esc(i.get("code"))}</span></div>'
+            f'<div class="num"><span class="{_pos_cls(i.get("current_profit_pct"))}">'
+            f'{_pct_txt(i.get("current_profit_pct"))}</span> · 回落 '
+            f'{num(i.get("profit_drawdown_pct"), 2)} 点</div>'
+            f'<div class="rem">{esc(i.get("reminder"))}</div></div>' for i in warns)
+        h_stamp = f'{len(warns)} 只需关注 · cmb-tracker ↗'
     else:
         n = len(items)
-        rows = (f'<div class="quiet">{icon("check", 17)}'
-                f'<span>{n} 个持仓标的今日均未触及提醒档位</span></div>' if n
-                else f'<div class="quiet">{icon("check", 17)}<span>今日无持仓数据</span></div>')
-        note = ""
-    out.append(f'<section><div class="sec-h"><span class="idx">02</span><h2>持仓提醒</h2>'
-               f'<span class="link">{jump("cmb")}</span></div>{rows}{note}</section>')
+        rows = ('<div class="hrow"><div class="rem">'
+                f'{n} 个持仓标的今日均未触及提醒档位</div></div>' if n
+                else '<div class="hrow"><div class="rem">今日无持仓数据</div></div>')
+        h_stamp = 'cmb-tracker ↗'
+    out.append(
+        '<div class="block"><div class="sh"><span class="no">02</span>'
+        f'<h2>持仓提醒</h2><span class="stamp">{h_stamp}</span></div>{rows}</div>')
+    out.append('</div>')
 
-    # ── ③ 今日信息流 ──
-    feeds = []
+    # ══════════ 右栏 ══════════
+    out.append('<div class="col col-r">')
+    out.append('<div class="sh"><span class="no">03</span><h2>今日信息流</h2></div>')
 
     if narr.get("sentiment"):
-        feeds.append(
-            f'<div class="feed"><div class="feed-h">{icon("gauge", 15)}<h3>情绪面 · 冰点 / 护盘 / 850线</h3>'
-            f'<span class="link">{jump("xiaoxu")}</span></div>'
-            f'<p>{esc(narr["sentiment"])}</p></div>')
+        out.append(
+            '<div class="feed"><div class="fh"><h3>情绪面 · 冰点 / 护盘 / 850线</h3>'
+            f'<span class="stamp">{_stale_badge(f, "xiaoxu-fear", today)}'
+            f'xiaoxu-fear ↗</span></div><p>{esc(narr["sentiment"])}</p></div>')
 
     ar = f.get("airadar") or {}
-    if ar.get("items"):
-        # 用户定：AI 雷达只留一段汇总（100 字内），不再逐条罗列 top5。
-        # 想看具体条目去 ai-radar 源站。
+    if ar.get("items") and narr.get("ai"):
         n_top = ar.get("counts", {}).get("byLevel", {}).get("top") or 0
         cnt = ar.get("counts", {}).get("total") or len(ar["items"])
-        stamp = f'{cnt} 条 · top {n_top}'
-        if narr.get("ai"):
-            feeds.append(
-                f'<div class="feed"><div class="feed-h">{icon("spark", 15)}'
-                f'<h3>AI 雷达</h3><span class="stamp">{stamp}</span>'
-                f'<span class="link">{jump("airadar")}</span></div>'
-                f'<p>{esc(narr["ai"])}</p></div>')
+        out.append(
+            '<div class="feed"><div class="fh"><h3>AI 雷达</h3>'
+            f'<span class="stamp">{_stale_badge(f, "ai-radar", today)}'
+            f'{cnt} 条 · top {n_top} · ai-radar ↗</span></div>'
+            f'<p>{esc(narr["ai"])}</p></div>')
 
     xq = f.get("xueqiu") or {}
     if xq.get("daily_summary"):
-        # 源头 xueqiu-tracker 的 daily_summary 本身就是「逐人分行」的 LLM 汇总，
-        # 直接照抄，不再让本页的模型二次压缩——二次压缩会丢人（谷子地被挤掉过）。
         lines = [ln.strip() for ln in (xq.get("daily_summary") or "").split("\n") if ln.strip()]
-        rows = "".join(
-            f'<div class="vitem"><span class="who">{esc(ln.split("：", 1)[0])}</span>'
+        vrows = "".join(
+            f'<div class="vrow"><span class="who">{esc(ln.split("：", 1)[0])}</span>'
             f'<span class="say">{esc(ln.split("：", 1)[1] if "：" in ln else ln)}</span></div>'
             for ln in lines)
-        fresh = "今日有更新" if (xq.get("new_count") or 0) > 0 else "今日无新发言"
-        feeds.append(
-            f'<div class="feed"><div class="feed-h">{icon("users", 15)}<h3>雪球大V</h3>'
-            f'<span class="stamp">{fresh} · {xq.get("user_count") or len(lines)} 人</span>'
-            f'<span class="link">{jump("xueqiu")}</span></div>{rows}</div>')
+        out.append(
+            '<div class="feed"><div class="fh"><h3>雪球大V</h3>'
+            f'<span class="stamp">{_stale_badge(f, "xueqiu", today)}'
+            f'{xq.get("user_count") or len(lines)} 人 · cmb-tracker ↗</span></div>'
+            f'{vrows}</div>')
 
     if narr.get("douban") or (f.get("douban") or {}).get("daily_summary"):
         txt = narr.get("douban") or f["douban"].get("daily_summary")
-        feeds.append(
-            f'<div class="feed"><div class="feed-h">{icon("message", 15)}<h3>豆瓣楼主</h3>'
-            f'<span class="link">{jump("douban")}</span></div><p>{esc(txt)}</p></div>')
+        out.append(
+            '<div class="feed"><div class="fh"><h3>豆瓣楼主</h3>'
+            f'<span class="stamp">{_stale_badge(f, "douban", today)}'
+            f'douban-tracker ↗</span></div><p>{esc(txt)}</p></div>')
 
-    out.append(f'<section><div class="sec-h"><span class="idx">03</span>'
-               f'<h2>今日信息流</h2></div>{"".join(feeds)}</section>')
+    # 04 资产热度（右栏末尾，与信息流同类）
+    if narr.get("buzz"):
+        out.append(
+            '<div class="feed"><div class="fh"><h3>资产热度雷达</h3>'
+            f'<span class="stamp">{_stale_badge(f, "xhs-heat", today)}'
+            f'xhs-heat ↗</span></div><p>{esc(narr["buzz"])}</p></div>')
+    out.append('</div>')
+    out.append('</main>')
 
-    # ── ④ 源站直达 ──
-    keys = ["market", "xiaoxu", "cmb", "airadar", "douban", "xhs"]
+    # ══════════ 源站直达（全宽收底）══════════
+    keys = ["nav", "market", "xiaoxu", "cmb", "airadar", "douban", "xhs"]
     srcs = "".join(
         f'<a class="src" href="{SRC[k][2]}" target="_blank" rel="noopener" '
-        f'title="{esc(SRC[k][1])}">{icon("link", 14)}<span>{esc(SRC[k][0])}</span>'
-        f'<span class="go">{icon("arrow-ur", 13)}</span></a>' for k in keys)
-    out.append(f'<section><div class="sec-h"><span class="idx">04</span>'
-               f'<h2>源站直达</h2><span class="link">{jump("nav", "主页")}</span></div>'
-               f'<div class="srclist">{srcs}</div></section>')
+        f'title="{esc(SRC[k][1])}"><span>{esc(SRC[k][0])}</span>'
+        f'<span class="arw">↗</span></a>' for k in keys)
+    out.append(
+        '<div class="sources"><div class="src-head"><h2>源站直达</h2>'
+        '<span class="hint">要看单一维度的原始列表，点下面任意一个</span></div>'
+        f'<div class="srcs">{srcs}</div></div>')
 
-    # ── 页脚 ──
-    dates = "".join(
-        f'<span>{esc(k)} {esc(v or "—")}'
-        + (f' <span class="stale">非今日</span>' if v and v != today else "")
-        + '</span>'
-        for k, v in f["dates"].items())
+    # ══════════ 异常提示（只在真出错时出现）══════════
     deg = f.get("ml_degraded") or []
-    extra = f'<div class="row">market-live 降级：{esc("、".join(deg)) if deg else "无"}'
+    faults = []
+    if deg:
+        faults.append(f'market-live 降级：{esc("、".join(deg))}')
     if DEGRADED:
-        extra += f' ｜ 抓取失败：{esc("、".join(DEGRADED))}'
-    extra += '</div>'
+        faults.append(f'抓取失败：{esc("、".join(DEGRADED))}')
+    if chk.get("passed") is False:
+        faults.append('数字自检未通过：'
+                      + esc("、".join(chk.get("violations") or [])[:80])
+                      + ' 未在数据源中找到，请以原始页面为准')
+    if faults:
+        out.append('<div class="faultbar">'
+                   + "".join(f'<div>{t}</div>' for t in faults) + '</div>')
 
-    chk = f.get("_check") or {}
-    if chk.get("passed") is True:
-        chk_line = f'<div class="ok">{icon("check", 12)} 数字自检通过：叙述中每个数字都能在数据源中找到</div>'
-    elif chk.get("passed") is False:
-        chk_line = (f'<div class="bad">数字自检未通过：{esc("、".join(chk.get("violations") or [])[:60])}'
-                    f' 未在数据源中找到，请以原始页面为准</div>')
-    else:
-        chk_line = ""
-
-    out.append(f'<footer><div class="row">{dates}</div>{extra}{chk_line}'
-               f'<div style="margin-top:6px">数字由程序直填，判断由模型基于同一份事实包生成。'
-               f'要看清单一维度的原始列表，点上面的源站直达。</div></footer>')
     out.append('</div></body></html>')
     return "".join(out)
 
