@@ -1008,7 +1008,14 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:0;padding-top:0}
   color:var(--teal);letter-spacing:.08em}
 .sh h2{font-size:13px;font-weight:600;letter-spacing:.03em;color:var(--ink)}
 .sh .stamp{margin-left:auto;font-family:var(--mono);font-size:10.5px;
-  color:var(--ink-3);white-space:nowrap}
+  color:var(--ink-3);white-space:nowrap;
+  display:inline-flex;align-items:center;gap:2px}
+/* 右上角源站跳转：必须看起来可点、且触控够大（桌面 24px / 手机 44px 由 media 给） */
+a.srcjump{color:var(--ink-3);text-decoration:none;white-space:nowrap;
+  padding:2px 5px;margin:-2px -5px;border-radius:3px;
+  transition:color .15s ease,background .15s ease}
+a.srcjump:hover,a.srcjump:focus-visible{color:var(--teal);background:var(--teal-soft)}
+a.srcjump:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 .sh .stale{background:var(--amber-soft);color:var(--amber);padding:1px 6px;
   border-radius:2px;margin-left:8px;font-family:var(--mono);font-size:10px;
   font-weight:500}
@@ -1043,7 +1050,8 @@ main{display:grid;grid-template-columns:1fr 1fr;gap:0;padding-top:0}
 .feed:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
 .fh{display:flex;align-items:center;gap:9px;margin-bottom:9px}
 .fh h3{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--teal)}
-.fh .stamp{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.fh .stamp{margin-left:auto;font-family:var(--mono);font-size:10.5px;
+  color:var(--ink-3);display:inline-flex;align-items:center;gap:2px}
 .feed p{font-size:13px;line-height:1.84;color:var(--ink-2)}
 .vrow{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:9px 0;
   border-top:1px solid var(--line);font-size:12.5px;line-height:1.72}
@@ -1106,6 +1114,8 @@ a.src:hover span.arw{color:var(--teal)}
   a.src{padding:13px;font-size:13px}
   .sh h2,.src-head h2{font-size:14px}
   .sh .stamp{font-size:10px}
+  /* 手机端把右上角链接的触控区放大到 44px（可点元素硬底线） */
+  a.srcjump{padding:11px 6px;margin:-11px -6px;font-size:11px}
 }
 
 /* ══ 窄屏（≤380px，iPhone SE 等）══ */
@@ -1500,6 +1510,14 @@ def jump(key, label=None):
             f'title="{esc(domain)}">{esc(label or domain)}{icon("arrow-ur", 11)}</a>')
 
 
+def src_link(key, text=None):
+    """右上角源站跳转链接 —— 必须是真 <a>，否则点不动（2026-12-17 修复：
+    之前写成纯文本 span，用户反馈「全部卡片右上的跳转链接都无法打开」）"""
+    _, domain, url = SRC[key]
+    return (f'<a class="srcjump" href="{url}" target="_blank" rel="noopener" '
+            f'title="打开 {esc(domain)}">{esc(text or domain)} ↗</a>')
+
+
 def _stale_badge(f, date_key, today):
     """非当日时才输出的警示小标（默认不显示时间戳；缺失也提示）。
     返回带尾随空格的串，便于直接拼进 stamp。"""
@@ -1639,7 +1657,7 @@ def render(f, narr, today, gen_at, theme="light"):
     out.append('<div class="col col-l">')
     out.append(
         '<div class="block"><div class="sh"><span class="no">01</span>'
-        f'<h2>今日重点</h2><span class="stamp">market-live ↗</span></div>'
+        f'<h2>今日重点</h2><span class="stamp">{src_link("market")}</span></div>'
         f'<div class="lede">{body}</div></div>')
 
     h = f.get("holdings") or {}
@@ -1655,13 +1673,13 @@ def render(f, narr, today, gen_at, theme="light"):
             f'{_pct_txt(i.get("current_profit_pct"))}</span> · 回落 '
             f'{num(i.get("profit_drawdown_pct"), 2)} 点</div>'
             f'<div class="rem">{esc(i.get("reminder"))}</div></div>' for i in warns)
-        h_stamp = f'{len(warns)} 只需关注 · cmb-tracker ↗'
+        h_stamp = f'{len(warns)} 只需关注 · ' + src_link("cmb")
     else:
         n = len(items)
         rows = ('<div class="hrow"><div class="rem">'
                 f'{n} 个持仓标的今日均未触及提醒档位</div></div>' if n
                 else '<div class="hrow"><div class="rem">今日无持仓数据</div></div>')
-        h_stamp = 'cmb-tracker ↗'
+        h_stamp = src_link("cmb")
     out.append(
         '<div class="block"><div class="sh"><span class="no">02</span>'
         f'<h2>持仓提醒</h2><span class="stamp">{h_stamp}</span></div>{rows}</div>')
@@ -1675,7 +1693,7 @@ def render(f, narr, today, gen_at, theme="light"):
         out.append(
             '<div class="feed"><div class="fh"><h3>情绪面 · 冰点 / 护盘 / 850线</h3>'
             f'<span class="stamp">{_stale_badge(f, "xiaoxu-fear", today)}'
-            f'xiaoxu-fear ↗</span></div><p>{esc(narr["sentiment"])}</p></div>')
+            f'{src_link("xiaoxu")}</span></div><p>{esc(narr["sentiment"])}</p></div>')
 
     ar = f.get("airadar") or {}
     if ar.get("items") and narr.get("ai"):
@@ -1684,7 +1702,7 @@ def render(f, narr, today, gen_at, theme="light"):
         out.append(
             '<div class="feed"><div class="fh"><h3>AI 雷达</h3>'
             f'<span class="stamp">{_stale_badge(f, "ai-radar", today)}'
-            f'{cnt} 条 · top {n_top} · ai-radar ↗</span></div>'
+            f'{cnt} 条 · top {n_top} · {src_link("airadar")}</span></div>'
             f'<p>{esc(narr["ai"])}</p></div>')
 
     xq = f.get("xueqiu") or {}
@@ -1697,7 +1715,7 @@ def render(f, narr, today, gen_at, theme="light"):
         out.append(
             '<div class="feed"><div class="fh"><h3>雪球大V</h3>'
             f'<span class="stamp">{_stale_badge(f, "xueqiu", today)}'
-            f'{xq.get("user_count") or len(lines)} 人 · cmb-tracker ↗</span></div>'
+            f'{xq.get("user_count") or len(lines)} 人 · {src_link("xueqiu", "雪球块")}</span></div>'
             f'{vrows}</div>')
 
     if narr.get("douban") or (f.get("douban") or {}).get("daily_summary"):
@@ -1705,14 +1723,14 @@ def render(f, narr, today, gen_at, theme="light"):
         out.append(
             '<div class="feed"><div class="fh"><h3>豆瓣楼主</h3>'
             f'<span class="stamp">{_stale_badge(f, "douban", today)}'
-            f'douban-tracker ↗</span></div><p>{esc(txt)}</p></div>')
+            f'{src_link("douban")}</span></div><p>{esc(txt)}</p></div>')
 
     # 04 资产热度（右栏末尾，与信息流同类）
     if narr.get("buzz"):
         out.append(
             '<div class="feed"><div class="fh"><h3>资产热度雷达</h3>'
             f'<span class="stamp">{_stale_badge(f, "xhs-heat", today)}'
-            f'xhs-heat ↗</span></div><p>{esc(narr["buzz"])}</p></div>')
+            f'{src_link("xhs")}</span></div><p>{esc(narr["buzz"])}</p></div>')
     out.append('</div>')
     out.append('</main>')
 
