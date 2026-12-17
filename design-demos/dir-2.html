@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方向二 · Vignelli 理性网格</title>
+<style>
+/* ===== D2 · Vignelli 理性网格 =====
+   机制来源：Massimo Vignelli 的理性主义 —— 全页一个网格、极少的字重、间距只有 8 的倍数
+   表达层自生长：中性灰阶 + 单一藏青强调；网格线显式画出来，结构即装饰 */
+:root{
+  --bg:#ffffff;
+  --grid:#e4e6ea;
+  --grid-strong:#111418;
+  --ink:#111418;
+  --ink-2:#454b55;
+  --ink-3:#868d99;
+  --navy:#123a8c;
+  --up:#c0322b;
+  --down:#0f7a52;
+  --u:8px;               /* 唯一间距单位：8px */
+  --sans:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"SF Mono",Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);
+  font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+.page{max-width:1360px;margin:0 auto;padding:0 32px}
+/* 12 栏显式网格 */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);column-gap:16px}
+
+/* ── 页眉：细线 + 大留白 ── */
+header{border-bottom:2px solid var(--grid-strong);padding:32px 0 16px;
+  display:flex;align-items:baseline;gap:20px}
+header h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
+header .meta{margin-left:auto;font-family:var(--mono);font-size:11.5px;
+  color:var(--ink-3);display:flex;gap:16px;font-variant-numeric:tabular-nums}
+header .meta b{color:var(--ink);font-weight:600}
+
+/* ── 指标带：12 栏里每项占 2 栏 ── */
+.ticker{padding:16px 0;border-bottom:1px solid var(--grid)}
+.tk .k{font-size:10.5px;color:var(--ink-3);letter-spacing:.06em;
+  text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk .v{font-family:var(--mono);font-size:16px;font-weight:600;margin-top:4px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk.warn .v{color:var(--navy)}
+.tk.warn .k::after{content:" ●";color:var(--navy);font-size:10px;vertical-align:1px}
+
+/* ── 主体 ── */
+main{padding:32px 0 0}
+/* 左栏 7 / 右栏 5，中间由网格线分隔 */
+.col-l{grid-column:1/8;padding-right:16px;border-right:1px solid var(--grid)}
+.col-r{grid-column:8/13;padding-left:16px}
+
+/* 区块标题：编号 + 标题 + 横线，全页统一 */
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:var(--u);
+  padding-bottom:var(--u);border-bottom:1px solid var(--grid)}
+.sh .no{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--navy);
+  letter-spacing:.04em}
+.sh h2{font-size:14px;font-weight:700;letter-spacing:.01em}
+.sh .stamp{margin-left:auto;font-family:var(--mono);font-size:10.5px;
+  color:var(--ink-3);white-space:nowrap}
+.sh .stale{background:#fdecea;color:#9a2b22;padding:1px 6px;border-radius:2px;
+  margin-left:8px;font-family:var(--mono);font-size:10px}
+
+.block{margin-bottom:40px}   /* 40 = 8×5，是常规的 2 倍 */
+
+/* 三句话 */
+.lede p{font-size:16px;line-height:1.85;color:var(--ink-2);
+  letter-spacing:-.003em}
+.lede p+p{margin-top:12px}
+.lede p:first-child{color:var(--ink);font-weight:500;font-size:17px}
+
+/* 资产热度 */
+.buzz p{font-size:14px;line-height:1.8;color:var(--ink-2)}
+
+/* 持仓：数据行 */
+.hrow{display:grid;grid-template-columns:1fr auto;gap:4px 16px;
+  padding:12px 0;border-bottom:1px solid var(--grid)}
+.hrow:last-child{border-bottom:none}
+.hrow .nm{font-size:14px;font-weight:600}
+.hrow .cd{font-family:var(--mono);font-size:11px;color:var(--ink-3);
+  margin-left:8px;font-weight:400}
+.hrow .num{font-family:var(--mono);font-size:13px;text-align:right;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.hrow .rem{grid-column:1/3;font-size:12.5px;color:var(--ink-3);line-height:1.65}
+.pos{color:var(--up)}.neg{color:var(--down)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;
+  color:var(--navy);border:1px solid var(--navy);padding:0 4px;
+  margin-right:8px;vertical-align:1.5px}
+
+/* 信息流 */
+.feed{padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--grid)}
+.feed:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.fh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.fh h3{font-size:13px;font-weight:700}
+.fh .stamp{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.feed p{font-size:13.5px;line-height:1.8;color:var(--ink-2)}
+.vrow{display:grid;grid-template-columns:104px 1fr;gap:14px;padding:9px 0;
+  border-top:1px solid var(--grid);font-size:13px;line-height:1.72}
+.vrow:first-of-type{border-top:none}
+.vrow .who{font-weight:600;font-size:12.5px}
+.vrow .say{color:var(--ink-2)}
+
+/* 源站 */
+.srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+a.src{font-size:12.5px;color:var(--ink-2);text-decoration:none;padding:11px 12px;
+  border:1px solid var(--grid);margin:-1px 0 0 -1px;transition:all .15s ease;
+  display:flex;align-items:center;justify-content:space-between}
+a.src:hover{background:var(--navy);color:#fff;border-color:var(--navy);z-index:1;
+  position:relative}
+footer{margin-top:40px;border-top:2px solid var(--grid-strong);padding:16px 0 40px;
+  font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <h1>晚报</h1>
+    <div class="meta">
+      <span><b>2026-12-17</b> 周四</span>
+      <span>生成于 22:07</span>
+      <span>8 个源</span>
+    </div>
+  </header>
+
+  <div class="ticker grid">
+    <div class="tk warn" style="grid-column:span 2"><div class="k">XXFI</div><div class="v">40.5 HOLD</div></div>
+    <div class="tk" style="grid-column:span 2"><div class="k">冰点</div><div class="v">非冰点</div></div>
+    <div class="tk" style="grid-column:span 2"><div class="k">护盘</div><div class="v">未发现</div></div>
+    <div class="tk warn" style="grid-column:span 2"><div class="k">850 天线</div><div class="v">多数进入</div></div>
+    <div class="tk" style="grid-column:span 2"><div class="k">VIX</div><div class="v">22.09</div></div>
+    <div class="tk" style="grid-column:span 2"><div class="k">成交额</div><div class="v">13,514.2 亿</div></div>
+  </div>
+
+  <main class="grid">
+    <!-- ═══ 左 7 栏 ═══ -->
+    <div class="col-l">
+
+      <div class="block">
+        <div class="sh"><span class="no">01</span><h2>今日重点</h2><span class="stamp">market-live ↗</span></div>
+        <div class="lede">
+          <p>上证指数 3,664.02 跌 0.10%、沪深300 跌 0.40%、创业板指跌 0.80%、科创50 跌 1.04%，跌势集中在成长端，红利低波ETF 跌 0.24% 相对抗跌。</p>
+          <p>全市场 3,368 家上涨、1,690 家下跌、平 160 家，涨停 91 家对跌停 16 家，成交额 16,282.7 亿元、量能 0.93 倍属缩量，赚钱效应落在中小盘个股，与指数方向背离。</p>
+          <p>实时期货这一块，纳指100期货 27,419.25 涨 0.02% 走平，标普500期货跌 0.30%、富时A50期指跌 0.14%，外盘没给方向；WTI原油跌 1.54%、VIX 19.17，只作氛围参考。</p>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="sh"><span class="no">02</span><h2>资产热度雷达</h2><span class="stamp">xhs-heat ↗</span></div>
+        <div class="buzz">
+          <p>DRAM 连续 10 个月刷新最高价，AI 需求推涨；同期半导体材料设备指数午间涨 1.1%，科创板芯片指数却跌 0.5%，同板块信号分歧；固态电池国标立项，中证电池主题指数半日涨 0.9%。</p>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="sh"><span class="no">03</span><h2>持仓提醒</h2><span class="stamp">5 只需关注 · cmb-tracker ↗</span></div>
+        <div class="hrow">
+          <div><span class="tag">减</span><span class="nm">招商银行H</span><span class="cd">03968</span></div>
+          <div class="num"><span class="pos">+40.28%</span> · 12.0 点</div>
+          <div class="rem">已回落≥10点，可考虑减仓锁利</div>
+        </div>
+        <div class="hrow">
+          <div><span class="tag">接</span><span class="nm">Invesco纳指100ETF</span><span class="cd">QQQM</span></div>
+          <div class="num"><span class="neg">-6.37%</span> · 17.42 点</div>
+          <div class="rem">已回落≥15点，当前亏损中，可考虑分批接回</div>
+        </div>
+        <div class="hrow">
+          <div><span class="tag">守</span><span class="nm">博时标普500A</span><span class="cd">050025</span></div>
+          <div class="num"><span class="neg">-6.93%</span> · 11.33 点</div>
+          <div class="rem">已回落≥10点，当前亏损中，暂不减仓锁利</div>
+        </div>
+        <div class="hrow">
+          <div><span class="tag">加</span><span class="nm">景顺长城纳指科技</span><span class="cd">017091</span></div>
+          <div class="num"><span class="neg">-19.08%</span> · 22.25 点</div>
+          <div class="rem">已回落≥20点，当前亏损中，可考虑加大买入</div>
+        </div>
+        <div class="hrow">
+          <div><span class="tag">接</span><span class="nm">长盛环球行业A</span><span class="cd">080006</span></div>
+          <div class="num"><span class="neg">-3.20%</span> · 16.71 点</div>
+          <div class="rem">已回落≥15点，当前亏损中，可考虑分批接回</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="sh"><span class="no">04</span><h2>源站直达</h2></div>
+        <div class="srcs">
+          <a class="src" href="#">工具箱主页<span>↗</span></a>
+          <a class="src" href="#">实时行情<span>↗</span></a>
+          <a class="src" href="#">小旭恐惧<span>↗</span></a>
+          <a class="src" href="#">银行追踪<span>↗</span></a>
+          <a class="src" href="#">AI 雷达<span>↗</span></a>
+          <a class="src" href="#">豆瓣追踪<span>↗</span></a>
+          <a class="src" href="#">资产热度<span>↗</span></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 右 5 栏 ═══ -->
+    <div class="col-r">
+      <div class="sh"><span class="no">05</span><h2>今日信息流</h2></div>
+
+      <div class="feed">
+        <div class="fh"><h3>情绪面 · 冰点 / 护盘 / 850线</h3><span class="stamp">xiaoxu-fear ↗</span></div>
+        <p>冰点未触发：下跌 1,690 家占 32.4%、跌停 16 家比 0.2、放量 0.93 倍，D1、D3、D4 三关均未过。850 天线：中证1000 收盘跌破、偏离 -2.79%，连续线下 15 日，沪深300 高于 850 线 0.84%，创业板指盘中跌破。护盘无形态，最大一笔创业板ETF 上午 63.6 亿、放量 0.67 倍，低于 2.5 倍阈值。成交 16,282.7 亿元、D4 0.93 倍，量能未修复。四信号合指结构性弱势，XXFI 34.3 仍标偏贪婪，与指数走弱背离。</p>
+      </div>
+
+      <div class="feed">
+        <div class="fh"><h3>AI 雷达</h3><span class="stamp">149 条 · top 15 · ai-radar ↗</span></div>
+        <p>AI 雷达 top5 共同指向智能体落地与开源开放：手机本地闭环个人 Agent、开源 20B 模型与真机数据、开源视觉网页智能体都把权重、数据、训练经验摊开，跨 Agent 协作与云端 Agent 并发成为配套主线。</p>
+      </div>
+
+      <div class="feed">
+        <div class="fh"><h3>雪球大V</h3><span class="stamp">2 人 · cmb-tracker ↗</span></div>
+        <div class="vrow">
+          <span class="who">紫金陈</span>
+          <span class="say">用户分享加仓顺丰、广州酒家、马应龙、青岛港，保本出清酒家、顺丰，提及周生生、建滔集团</span>
+        </div>
+        <div class="vrow">
+          <span class="who">ice_招行谷子地</span>
+          <span class="say">讨论了招商银行的走势及"拖油瓶"说法，并回复称降准将导致国债利率创新低。未提及具体买卖动作，聚焦于宏观政策与个股行情</span>
+        </div>
+      </div>
+
+      <div class="feed">
+        <div class="fh"><h3>豆瓣楼主</h3><span class="stamp">douban-tracker ↗</span></div>
+        <p>楼主讨论融资余额较上日增加 151.64 亿元与冰点形成条件，认为融资盘尚未瓦解；态度上对招商银行转看空、对东方海洋看多。</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div>✓ 数字自检通过：叙述中每个数字都能在数据源中找到</div>
+    <div>数字由程序直填，判断由模型基于同一份事实包生成 ／ 要看单一维度原始列表，点上方源站直达</div>
+  </footer>
+</div>
+</body>
+</html>
