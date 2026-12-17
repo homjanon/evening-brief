@@ -1610,9 +1610,9 @@ def render(f, narr, today, gen_at, theme="light"):
     # ══════════ 顶部状态条 ══════════
     chk = f.get("_check") or {}
     if chk.get("passed") is True:
-        sb_status = '<span class="ok">✓ 数字自检通过</span>'
+        sb_status = '<span class="ok">&#10003; 数字自检通过</span>'
     elif chk.get("passed") is False:
-        sb_status = '<span class="ok" style="color:var(--amber)">⚠ 数字自检未通过</span>'
+        sb_status = '<span class="ok" style="color:var(--amber)">&#9888; 数字自检未通过</span>'
     else:
         # passed=None：本次没跑校验（如 --reuse-narr / --no-llm）。
         # 不能显示成"通过"误导人，也不留空——明说"未校验"。
