@@ -1772,9 +1772,36 @@ def main():
     ap.add_argument("--reuse-narr", action="store_true", help="渲染时复用已生成的 narr.json")
     ap.add_argument("--theme", default="light", choices=["light", "glass"],
                     help="light=浅色（默认，线上用）；glass=玻璃拟态（设计系统建议方案）")
+    ap.add_argument("--gate", action="store_true",
+                    help="只做交易日门控（输出 trade=1/0 到 GITHUB_OUTPUT 后退出，不抓数）")
+    ap.add_argument("--force", action="store_true",
+                    help="忽略交易日门控（手动补跑/排障用；自动调度不传）")
     args = ap.parse_args()
 
     today = args.date or NOW.strftime("%Y-%m-%d")
+
+    # ══════════ 交易日门控 ══════════
+    # 2027-01-01（元旦周五）曾照常跑并产出「当日」晚报（拿 12-31 旧数据）。
+    # Worker 的 weekdays 只挡周末，挡不住法定假日 → 加这道门。
+    # 铁律：判据唯一来源 trade_calendar.is_trade_day，不要写第二套 weekday 逻辑。
+    if args.gate:
+        import trade_calendar as TC
+        is_trade = TC.is_trade_day(today)
+        covered = TC.year_covered(today[:4])
+        ok = "1" if (is_trade or args.force) else "0"
+        why = ""
+        if ok == "0":
+            why = f"非交易日（{TC.holiday_name(today) or '周末'}）"
+            log(f"[门控] {today} {why} → 跳过（补跑请勾选 force）")
+        if not covered:
+            log(f"[门控][warn] {today[:4]} 年不在内置假期表范围，已退化为「只看周几」")
+        log(f"[门控] today={today} is_trade={is_trade} force={args.force} → trade={ok}"
+            + (f"｜{why}" if why else ""))
+        gh_out = os.environ.get("GITHUB_OUTPUT")
+        if gh_out:
+            with open(gh_out, "a", encoding="utf-8") as f:
+                f.write(f"trade={ok}\n")
+        return
     gen_at = NOW.strftime("%H:%M")
     now = datetime.strptime(today, "%Y-%m-%d").replace(tzinfo=BJ)
 
