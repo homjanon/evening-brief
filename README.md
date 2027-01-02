@@ -53,6 +53,12 @@ LLM 后端按环境变量优先级自动选择：`AGNES_API_KEY` → `GEMINI_API
 - **触发**：无 GitHub schedule。由 Cloudflare Worker `qdii-dispatch` **工作日 20:30（北京）** 调 `workflow_dispatch`（**周末不发**）。
 
   20:00 → 20:30 的调整理由（2026-12-03）：把上游数据压到最近——xhs-heat 改到 20:10、douban 新增 20:00 一轮，晚报 20:30 拿到的是 20 分钟前和 30 分钟前的产物；market-live 同步从 19:45 那轮变成 20:15 那轮（始终落后 15 分钟）。
+- **交易日门控**（2027-01-02 加）：Worker 的 `weekdays` 只挡周末，挡不住法定假日
+  ——`2027-01-01`（元旦周五）曾照常跑，拿 12-31 旧数据产出了一篇「当日」晚报。
+  现在 workflow 多一个 `交易日门控` 步骤：调 `trade_calendar.is_trade_day()`，
+  非交易日写 `trade=0` → 后续步骤全 skip（**job 仍是绿，不是失败**）。
+  判据唯一来源 `trade_calendar.py`（纯标准库，内置 2026/2027 法定假期表）。
+  手动补跑可勾 `force=true` 绕过门控。
 - **Pages**：main 分支 `/docs`，CNAME `evening.hellohopo.dpdns.org`。
 
 ### LLM 三档降级链（移植 xhs-heat `scripts/llm_chain.py`，polo 2026-11-26 定稿）
