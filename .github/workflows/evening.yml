@@ -7,7 +7,14 @@ name: 晚报生成
 # 20:30 这个时点：xhs-heat 20:10、douban 20:00 刚跑完，market-live 抓到的是 20:15 那轮，
 # xiaoxu-fear(16:20)/cmb(16:30) 当日数据已就绪。
 #
-# 手动补跑：Actions 页面点 Run workflow，可指定 date / no_llm。
+# 交易日门控（2027-01-02 加）：Worker 的 weekdays 只挡周末，挡不住法定假日
+#   （2027-01-01 元旦周五曾照常跑并产出「当日」晚报，拿的是 12-31 旧数据）。
+#   → 「交易日门控」步骤用 trade_calendar.py 判当天是否 A 股交易日，
+#     非交易日写 trade=0 → 后续步骤全 skip（job 仍是绿，不是失败）。
+#   → 判据唯一来源 trade_calendar.is_trade_day，不要再写第二套 weekday 逻辑。
+#
+# 手动补跑：Actions 页面点 Run workflow，可指定 date / no_llm / force。
+#   force=true → 跳过交易日门控（非交易日也强制生成，用于补算/排障）。
 
 on:
   workflow_dispatch:
@@ -18,6 +25,11 @@ on:
         default: ""
       no_llm:
         description: "跳过 LLM（只出数据骨架，用于排查抓取）"
+        required: false
+        default: false
+        type: boolean
+      force:
+        description: "强制生成：忽略交易日门控（非交易日也跑；自动调度不得传）"
         required: false
         default: false
         type: boolean
@@ -48,8 +60,18 @@ jobs:
       - name: 离线自测（不通过就不生成）
         run: python selftest.py
 
+      # 交易日门控：非交易日 → trade=0 → 后续步骤 skip（job 仍是绿）
+      - name: 交易日门控
+        id: check
+        run: |
+          ARGS="--gate"
+          if [ -n "${{ inputs.date }}" ]; then ARGS="$ARGS --date ${{ inputs.date }}"; fi
+          if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          python build_evening.py $ARGS
+
       - name: 生成晚报
         id: gen
+        if: steps.check.outputs.trade == '1'
         env:
           SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
           SENSENOVA_API_KEY:   ${{ secrets.SENSENOVA_API_KEY }}
@@ -65,7 +87,7 @@ jobs:
       # LLM 失败不阻断发布（数据骨架仍有价值），但必须显式告警，
       # 避免「页面能打开 = 一切正常」的错觉。
       - name: 叙述结果检查
-        if: always()
+        if: always() && steps.check.outputs.trade == '1'
         run: |
           if [ ! -f narr.json ]; then
             echo "::warning::本次没有生成 AI 叙述，页面只剩指标卡与源站入口（详见「生成晚报」步骤日志）"
@@ -80,7 +102,7 @@ jobs:
           fi
 
       - name: 发布到 docs/
-        if: success()
+        if: success() && steps.check.outputs.trade == '1'
         run: |
           mkdir -p docs
           cp evening.html docs/index.html
@@ -96,5 +118,5 @@ jobs:
           fi
 
       - name: 页面自检
-        if: success()
+        if: success() && steps.check.outputs.trade == '1'
         run: python check_page.py docs/index.html
